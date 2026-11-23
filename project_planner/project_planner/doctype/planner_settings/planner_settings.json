@@ -1,0 +1,72 @@
+{
+ "actions": [],
+ "creation": "2026-11-19 16:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "n8n_webhook_url",
+  "notify_on_status_change",
+  "section_requests",
+  "warehouse_role",
+  "template_tags"
+ ],
+ "fields": [
+  {
+   "fieldname": "n8n_webhook_url",
+   "fieldtype": "Data",
+   "label": "n8n Webhook URL",
+   "options": "URL",
+   "description": "The planner posts project updates here (JSON with a ready-to-send text). Empty: nothing is sent."
+  },
+  {
+   "fieldname": "notify_on_status_change",
+   "fieldtype": "Check",
+   "label": "Notify When Project Status Changes",
+   "default": "1"
+  },
+  {
+   "fieldname": "section_requests",
+   "fieldtype": "Section Break",
+   "label": "Warehouse Requests"
+  },
+  {
+   "fieldname": "warehouse_role",
+   "fieldtype": "Link",
+   "label": "Warehouse Role",
+   "options": "Role",
+   "default": "Stock User",
+   "description": "Users with this role are notified in-app of new and changed item requests. The messages are also kept as Planner Notices (text and data) for other channels."
+  },
+  {
+   "fieldname": "template_tags",
+   "fieldtype": "Small Text",
+   "label": "Template Tags",
+   "description": "One tag per line. Templates pick their tags from this list."
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-11-20 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Planner",
+ "name": "Planner Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Projects Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -1,0 +1,70 @@
+{
+ "actions": [],
+ "creation": "2026-11-20 10:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "item",
+  "qty",
+  "unit",
+  "sourcing",
+  "note",
+  "extra"
+ ],
+ "fields": [
+  {
+   "fieldname": "item",
+   "fieldtype": "Data",
+   "label": "Item",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Select",
+   "label": "Unit",
+   "options": "pcs\nsqm\nm\npair\nset\nkit\nlot",
+   "default": "pcs",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sourcing",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Internal\nVendor\nPurchase",
+   "default": "Internal",
+   "in_list_view": 1,
+   "description": "Internal: from our own stock, sent to the warehouse. Vendor or Purchase: operations arranges it outside the planner."
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "extra",
+   "fieldtype": "JSON",
+   "label": "Column Values",
+   "description": "Values for the list type's extra columns, by column key (e.g. the RACI letters)."
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-11-20 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Planner",
+ "name": "Planner List Template Line",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

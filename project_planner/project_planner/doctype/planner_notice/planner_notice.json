@@ -1,0 +1,50 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-11-20 14:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "project",
+  "request",
+  "audience",
+  "column_break_1",
+  "sent",
+  "sent_at",
+  "section_message",
+  "title",
+  "text",
+  "link",
+  "recipients",
+  "payload"
+ ],
+ "fields": [
+  {"fieldname": "project", "fieldtype": "Link", "label": "Project", "options": "Project", "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "request", "fieldtype": "Data", "label": "Item Request", "in_list_view": 1},
+  {"fieldname": "audience", "fieldtype": "Select", "label": "For", "options": "Warehouse\nTeam", "in_list_view": 1, "in_standard_filter": 1, "description": "Warehouse: new and changed requests. Team: the warehouse's answers."},
+  {"fieldname": "column_break_1", "fieldtype": "Column Break"},
+  {"fieldname": "sent", "fieldtype": "Check", "label": "Sent", "in_list_view": 1, "in_standard_filter": 1, "description": "Off while changes are still coming in; on once the message below was built and sent in-app."},
+  {"fieldname": "sent_at", "fieldtype": "Datetime", "label": "Sent At"},
+  {"fieldname": "section_message", "fieldtype": "Section Break", "label": "Message"},
+  {"fieldname": "title", "fieldtype": "Data", "label": "Title"},
+  {"fieldname": "text", "fieldtype": "Long Text", "label": "Text", "description": "Ready to post as it is, e.g. to Telegram."},
+  {"fieldname": "link", "fieldtype": "Data", "label": "Link"},
+  {"fieldname": "recipients", "fieldtype": "Small Text", "label": "Recipients", "description": "The users notified in-app, one per line."},
+  {"fieldname": "payload", "fieldtype": "JSON", "label": "Payload", "description": "The same message as data: event, project, request, sections and lines, link, recipients."}
+ ],
+ "in_create": 1,
+ "links": [],
+ "modified": "2026-11-20 14:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Planner",
+ "name": "Planner Notice",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "System Manager", "read": 1, "report": 1, "export": 1, "delete": 1},
+  {"role": "Projects Manager", "read": 1, "report": 1, "export": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "title"
+}

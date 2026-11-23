@@ -1,0 +1,18 @@
+[pre_model_sync]
+project_planner.patches.rename_boq_doctype
+project_planner.patches.rename_bom_line
+# Patches added in this section will be executed before doctypes are migrated
+# Read docs to understand patches: https://frappeframework.com/docs/v14/user/en/database-migrations
+
+[post_model_sync]
+# Patches added in this section will be executed after doctypes are migrated
+project_planner.patches.rename_customize_form_fields
+project_planner.patches.planner_lists
+project_planner.patches.planner_parts
+project_planner.patches.boq_to_bom
+project_planner.patches.bom_to_lists
+project_planner.patches.list_templates
+project_planner.patches.list_template_text
+project_planner.patches.views_per_project
+project_planner.patches.remove_schedule_tables
+project_planner.patches.remove_classic_doctypes

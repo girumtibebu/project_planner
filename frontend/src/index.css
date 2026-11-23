@@ -1,0 +1,121 @@
+@import 'frappe-ui/style.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  @apply bg-surface-base text-ink-gray-8;
+}
+
+/* page editor: let long documents breathe */
+.planner-page .ProseMirror {
+  min-height: 60vh;
+  outline: none;
+}
+
+/* a thin scrollbar that only shows while the mouse is over the area (sidebar, like Plane) */
+.scroll-auto-hide {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color 0.2s;
+}
+.scroll-auto-hide:hover {
+  scrollbar-color: rgb(0 0 0 / 0.18) transparent;
+}
+.scroll-auto-hide::-webkit-scrollbar {
+  width: 6px;
+}
+.scroll-auto-hide::-webkit-scrollbar-button {
+  display: none;
+}
+.scroll-auto-hide::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+.scroll-auto-hide:hover::-webkit-scrollbar-thumb {
+  background: rgb(0 0 0 / 0.18);
+}
+
+/* dialogs and their backdrop sit above the sidebar, the tables and the popovers */
+.dialog-overlay,
+.dialog-scroll-container {
+  z-index: 1000;
+}
+
+/* popovers and menus (icon picker, dropdowns) open above the dialogs they start from */
+[data-reka-popper-content-wrapper],
+.z-\[100\] {
+  z-index: 1100 !important;
+}
+
+/* dark mode: the editor's text, the white fields and the native scrollbars follow the theme */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --surface-white: var(--surface-gray-2);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark'] .prose,
+[data-theme='dark'] .prose-gray,
+[data-theme='dark'] .prose-sm {
+  --tw-prose-body: var(--ink-gray-7);
+  --tw-prose-headings: var(--ink-gray-9);
+  --tw-prose-lead: var(--ink-gray-6);
+  --tw-prose-links: var(--ink-blue-7);
+  --tw-prose-bold: var(--ink-gray-9);
+  --tw-prose-counters: var(--ink-gray-5);
+  --tw-prose-bullets: var(--ink-gray-4);
+  --tw-prose-hr: var(--outline-gray-2);
+  --tw-prose-quotes: var(--ink-gray-8);
+  --tw-prose-quote-borders: var(--outline-gray-3);
+  --tw-prose-captions: var(--ink-gray-5);
+  --tw-prose-code: var(--ink-gray-8);
+  --tw-prose-pre-code: var(--ink-gray-8);
+  --tw-prose-pre-bg: var(--surface-gray-2);
+  --tw-prose-th-borders: var(--outline-gray-2);
+  --tw-prose-td-borders: var(--outline-gray-1);
+}
+* {
+  scrollbar-width: thin;
+}
+
+/* ghost fields (dates in rows, labels, estimates) sit on their row, not on a white box */
+[data-theme='dark'] input[data-slot='control'].border-0 {
+  background-color: transparent;
+}
+
+/* dark mode: task-list checkboxes in the editor sit on the dark surface */
+[data-theme='dark'] .ProseMirror input[type='checkbox'],
+[data-theme='dark'] .wiki-content input[type='checkbox'],
+[data-theme='dark'] .wiki input[type='checkbox'] {
+  background-color: var(--surface-gray-2);
+  border-color: var(--outline-gray-4);
+  accent-color: var(--ink-gray-7);
+}
+
+/* dark mode: a checked task is a light box with a dark tick */
+[data-theme='dark'] .ProseMirror input[type='checkbox'],
+[data-theme='dark'] .wiki-content input[type='checkbox'],
+[data-theme='dark'] .wiki input[type='checkbox'] {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border: 1px solid var(--outline-gray-4);
+  border-radius: 4px;
+  background-color: var(--surface-gray-2);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100%;
+  vertical-align: middle;
+}
+[data-theme='dark'] .ProseMirror input[type='checkbox']:checked,
+[data-theme='dark'] .wiki-content input[type='checkbox']:checked,
+[data-theme='dark'] .wiki input[type='checkbox']:checked {
+  background-color: var(--ink-gray-7);
+  border-color: var(--ink-gray-7);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.5l2.2 2.2 4.8-4.8' fill='none' stroke='%23171717' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}

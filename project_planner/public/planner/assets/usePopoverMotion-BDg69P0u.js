@@ -1,0 +1,2 @@
+import{Ht as e,vn as t}from"./runtime-core.esm-bundler-DC3Tigql.js";function n(n,{windowMs:r=300}={}){let i=t(`animated`),a=0;function o(){a=Date.now()}return e(n,(e,t)=>{e&&!t&&(i.value=Date.now()-a<r?`animated`:`instant`)}),{motion:i,onPointerDown:o}}export{n as t};
+//# sourceMappingURL=usePopoverMotion-BDg69P0u.js.map

@@ -1,0 +1,146 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-11-19 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "page",
+  "datasheet",
+  "project",
+  "sort_order",
+  "section_tech",
+  "item",
+  "qty",
+  "unit",
+  "sourcing",
+  "note",
+  "extra",
+  "tech_modified"
+ ],
+ "fields": [
+  {
+   "fieldname": "page",
+   "fieldtype": "Link",
+   "label": "List Page",
+   "options": "Planner Page",
+   "in_standard_filter": 1,
+   "description": "The list page this line belongs to. A datasheet's lines have a datasheet instead."
+  },
+  {
+   "fieldname": "datasheet",
+   "fieldtype": "Link",
+   "label": "Datasheet",
+   "options": "Planner Datasheet",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "label": "Project",
+   "options": "Project",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sort_order",
+   "fieldtype": "Int",
+   "label": "Sort Order",
+   "default": "0"
+  },
+  {
+   "fieldname": "section_tech",
+   "fieldtype": "Section Break",
+   "label": "Tech team"
+  },
+  {
+   "fieldname": "item",
+   "fieldtype": "Data",
+   "label": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Free text for now, e.g. 30 sqm LED screen. Later this picks a rental item."
+  },
+  {
+   "fieldname": "qty",
+   "fieldtype": "Float",
+   "label": "Qty",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "unit",
+   "fieldtype": "Select",
+   "label": "Unit",
+   "options": "pcs\nsqm\nm\npair\nset\nkit\nlot",
+   "default": "pcs",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sourcing",
+   "fieldtype": "Select",
+   "label": "Source",
+   "options": "Internal\nVendor\nPurchase",
+   "default": "Internal",
+   "in_list_view": 1,
+   "description": "Internal: from our own stock, sent to the warehouse. Vendor or Purchase: operations arranges it outside the planner."
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "extra",
+   "fieldtype": "JSON",
+   "label": "Extra Columns",
+   "description": "Values of the list type's extra columns, by column key."
+  },
+  {
+   "fieldname": "tech_modified",
+   "fieldtype": "Datetime",
+   "label": "Tech Team Changed At",
+   "read_only": 1,
+   "description": "Set when item, qty, unit or note change; the warehouse sees lines changed after its last review."
+  }
+ ],
+ "links": [],
+ "modified": "2026-11-20 22:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Project Planner",
+ "name": "Planner List Line",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Projects Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  },
+  {
+   "role": "Projects User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "item",
+ "track_changes": 1
+}

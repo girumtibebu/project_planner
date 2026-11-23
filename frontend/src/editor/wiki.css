@@ -1,0 +1,151 @@
+/* the page editor look (wiki typography, tables, drag handle), shared by pages and datasheets */
+/* drag handle beside each block (TipTap DragHandle) */
+.block-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.5rem;
+  margin-right: 0.25rem;
+  border-radius: 0.375rem;
+  color: var(--ink-gray-4, #9ca3af);
+  cursor: grab;
+  transition: background 0.1s;
+}
+.block-handle:hover {
+  background: var(--surface-gray-2, #f3f4f6);
+  color: var(--ink-gray-7, #374151);
+}
+.block-handle:active {
+  cursor: grabbing;
+}
+
+/* tables: as wide as their columns, narrower or wider than the page (then they scroll sideways); text wraps in a cell */
+.wiki .ProseMirror .tableWrapper {
+  overflow-x: auto;
+  margin: 1.25rem 0;
+  padding: 0 0 4px;
+  cursor: default; /* an arrow, not a text cursor, on the scrollbar */
+}
+.wiki .ProseMirror .tableWrapper::-webkit-scrollbar {
+  height: 10px;
+}
+.wiki .ProseMirror .tableWrapper::-webkit-scrollbar-thumb {
+  background: var(--surface-gray-4, #d1d5db);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.wiki .ProseMirror .tableWrapper::-webkit-scrollbar-thumb:hover {
+  background-color: var(--surface-gray-5, #9ca3af);
+}
+.wiki .ProseMirror table {
+  margin: 0; /* the scrollbar sits right under the table */
+  cursor: text;
+  table-layout: fixed;
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--outline-gray-2, #e5e7eb);
+  border-radius: 0.5rem;
+  overflow: hidden;
+  font-size: 0.9em;
+}
+.wiki .ProseMirror th,
+.wiki .ProseMirror td {
+  border: 0;
+  border-right: 1px solid var(--outline-gray-1, #f0f0f0);
+  border-bottom: 1px solid var(--outline-gray-1, #f0f0f0);
+  padding: 0.55em 0.8em;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  position: relative;
+}
+.wiki .ProseMirror tr > :last-child {
+  border-right: 0;
+}
+.wiki .ProseMirror tr:last-child > * {
+  border-bottom: 0;
+}
+.wiki .ProseMirror th {
+  background: var(--surface-gray-1, #f9fafb);
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink-gray-8, #1f2937);
+}
+/* a column nobody resized yet gets a usable width; drag a border to resize */
+.wiki .ProseMirror col:not([style^='width']):not([style*=' width:']):not([style*=';width:']) {
+  width: 12rem;
+}
+.wiki .ProseMirror td p,
+.wiki .ProseMirror th p {
+  margin: 0;
+}
+.wiki .ProseMirror .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(59 130 246 / 0.08);
+  pointer-events: none;
+}
+.wiki .ProseMirror .column-resize-handle {
+  position: absolute;
+  right: -1px;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: rgb(59 130 246 / 0.5);
+  pointer-events: none;
+}
+
+/* wiki typography for the page editor */
+.wiki .ProseMirror {
+  min-height: 50vh;
+  outline: none;
+  font-size: 15.5px;
+  line-height: 1.75;
+}
+.wiki .ProseMirror > * + * {
+  margin-top: 0.75em;
+}
+.wiki .ProseMirror h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-top: 2em;
+  padding-bottom: 0.3em;
+  border-bottom: 1px solid var(--outline-gray-1, #edeef0);
+}
+.wiki .ProseMirror h2 {
+  font-size: 1.35rem;
+  font-weight: 650;
+  margin-top: 1.8em;
+}
+.wiki .ProseMirror h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: 1.5em;
+}
+.wiki .ProseMirror h1,
+.wiki .ProseMirror h2,
+.wiki .ProseMirror h3 {
+  scroll-margin-top: 1rem;
+}
+.wiki .ProseMirror > :first-child {
+  margin-top: 0;
+}
+.wiki .ProseMirror blockquote {
+  border-left: 3px solid var(--outline-gray-3, #d1d5db);
+  padding: 0.25em 0 0.25em 1em;
+  font-style: normal;
+}
+.wiki .ProseMirror pre {
+  border-radius: 8px;
+  padding: 0.9em 1.1em;
+}
+.wiki .ProseMirror img {
+  border-radius: 8px;
+}
+.wiki .ProseMirror hr {
+  margin: 2em 0;
+}
