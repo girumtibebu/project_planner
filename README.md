@@ -6,7 +6,7 @@ Built for Eternal Media. For how it works and how to run it, read [documentation
 
 ## Requirements
 
-- Frappe and ERPNext version 16 (`v0.01` branches)
+- Frappe and ERPNext version 16 (use the `v0.01` branch)
 - Python 3.14
 - Optional: the `rental_management` app, for sending item lists to the warehouse. Without it the planner works, and the warehouse buttons stay hidden.
 
