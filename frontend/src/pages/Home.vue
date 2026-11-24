@@ -181,9 +181,10 @@
             </div>
           </div>
 
-          <div v-if="projectsMeta.has_more || shownProjects.length" class="mt-4 flex items-center justify-center gap-3 text-sm text-ink-gray-5">
-            <span>{{ shownProjects.length }} of {{ projectsMeta.total }}</span>
-            <Button v-if="projectsMeta.has_more" variant="subtle" label="Load more" :loading="projectsLoading" @click="loadProjects(true)" />
+          <div v-if="projectPageCount > 1" class="mt-4 flex items-center justify-center gap-2 text-sm text-ink-gray-5">
+            <Button variant="ghost" icon="lucide-chevron-left" aria-label="Previous page" :disabled="projectPage <= 1 || projectsLoading" @click="loadProjects(projectPage - 1)" />
+            <span>Page {{ projectPage }} of {{ projectPageCount }}</span>
+            <Button variant="ghost" icon="lucide-chevron-right" aria-label="Next page" :disabled="projectPage >= projectPageCount || projectsLoading" @click="loadProjects(projectPage + 1)" />
           </div>
         </section>
       </template>
@@ -290,18 +291,17 @@ const SORTS = [
 ]
 const by = (field, desc = false) => (a, b) => (String(a[field] || '') < String(b[field] || '') ? -1 : String(a[field] || '') > String(b[field] || '') ? 1 : 0) * (desc ? -1 : 1)
 // projects load a page at a time from the server; filters and search start again from the first page
-const PROJECT_PAGE = 9
+const PROJECT_PAGE = 6
 const projects = ref([])
 const projectsMeta = ref({ total: 0, has_more: false })
 const projectsLoading = ref(false)
 const hasMine = ref(true)
 const ownerOptions = ref([])
 const projectPage = ref(0)
-async function loadProjects(more = false) {
+async function loadProjects(page = 1) {
   if (projectsLoading.value) return
   projectsLoading.value = true
   try {
-    const page = more ? projectPage.value + 1 : 1
     const res = await api.projectsPage({
       tab: projectTab.value,
       search: search.value.trim(),
@@ -310,7 +310,7 @@ async function loadProjects(more = false) {
       page,
       page_size: PROJECT_PAGE,
     })
-    projects.value = more ? [...projects.value, ...res.rows] : res.rows
+    projects.value = res.rows
     projectPage.value = page
     projectsMeta.value = { total: res.total, has_more: res.has_more }
     if (res.owners) ownerOptions.value = res.owners
@@ -321,14 +321,15 @@ async function loadProjects(more = false) {
     projectsLoading.value = false
   }
 }
-watch([projectTab, owner, sort], () => loadProjects())
+watch([projectTab, owner, sort], () => loadProjects(1))
 let searchTimer = null
 watch(search, () => {
   clearTimeout(searchTimer)
-  searchTimer = setTimeout(() => loadProjects(), 300)
+  searchTimer = setTimeout(() => loadProjects(1), 300)
 })
 const owners = ownerOptions
 const shownProjects = computed(() => projects.value)
+const projectPageCount = computed(() => Math.max(1, Math.ceil(projectsMeta.value.total / PROJECT_PAGE)))
 const openProject = (p) => router.push({ name: 'items', params: { project: p.name } })
 
 const id = (item) => (home.value.keys[item.project] && item.ep_sequence ? `${home.value.keys[item.project]}-${item.ep_sequence}` : item.name)

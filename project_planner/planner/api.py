@@ -514,7 +514,7 @@ HOME_ITEM_FIELDS = [
 ]
 
 
-PROJECT_PAGE_SIZE = 9  # project cards per page on the home page
+PROJECT_PAGE_SIZE = 6  # project cards per page on the home page: two rows of three
 PROJECT_CARD_FIELDS = [
 	"name",
 	"project_name",
