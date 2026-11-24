@@ -20,7 +20,8 @@ doctype_js = {
 
 # the planner SPA: /project-planner/<project>/...
 website_route_rules = [
-    {"from_route": "/project-planner/<path:app_path>", "to_route": "project-planner"},
+    {"from_route": "/project-planner", "to_route": "project_planner"},
+    {"from_route": "/project-planner/<path:app_path>", "to_route": "project_planner"},
 ]
 
 doc_events = {

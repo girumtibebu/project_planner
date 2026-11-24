@@ -17,25 +17,21 @@
  "fields": [
   {
    "fieldname": "event_activity",
-   "fieldtype": "Link",
+   "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Event Activity",
-   "options": "Event Activity",
-   "reqd": 1
+   "label": "Activity"
   },
   {
    "fieldname": "from_datetime",
    "fieldtype": "Datetime",
    "in_list_view": 1,
-   "label": "From",
-   "reqd": 1
+   "label": "From"
   },
   {
    "fieldname": "to_datetime",
    "fieldtype": "Datetime",
    "in_list_view": 1,
-   "label": "To",
-   "reqd": 1
+   "label": "To"
   },
   {
    "fieldname": "col1",

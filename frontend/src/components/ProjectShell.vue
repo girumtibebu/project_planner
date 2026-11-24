@@ -183,6 +183,7 @@ const mobileTabs = computed(() => [
   { name: 'items', label: 'Work items', icon: 'lucide-list-checks', to: link('items') },
   { name: 'overview', label: 'Overview', icon: 'lucide-layout-dashboard', to: link('overview') },
   { name: 'pages', label: 'Pages', icon: 'lucide-file-text', to: link('pages') },
+  { name: 'schedule', label: 'Schedule', icon: 'lucide-calendar-days', to: link('schedule') },
 ])
 const collapsed = ref(window.innerWidth < 1100)
 const LOGO = '/assets/frappe/images/frappe-framework-logo.svg'
@@ -389,6 +390,7 @@ function groupDrop(group, event) {
 const navRows = computed(() => [
   { name: 'home', label: 'Home', icon: 'lucide-house', to: { name: 'home' } },
   { name: 'overview', label: 'Overview', icon: 'lucide-layout-dashboard', to: link('overview'), active: route.name === 'overview' },
+  { name: 'schedule', label: 'Schedule', icon: 'lucide-calendar-days', to: link('schedule'), active: route.name === 'schedule' },
 ])
 
 // All items: every work item of the project, the default template of the Plan group

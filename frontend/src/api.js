@@ -6,9 +6,25 @@ const BOARDS = 'project_planner.planner.boards.'
 const LIB = 'project_planner.planner.library.'
 const SHARE = 'project_planner.planner.share.'
 const DATASHEETS = 'project_planner.planner.datasheets.'
+const SCHEDULE = 'project_planner.planner.schedule.'
 const json = (value) => (value == null ? undefined : JSON.stringify(value))
 
 export const api = {
+  schedule: (project) => call(SCHEDULE + 'get_schedule', { project }),
+  saveSchedule: (project, data) =>
+    call(SCHEDULE + 'save_schedule', {
+      project,
+      time: json(data.time),
+      equipment: json(data.equipment),
+      note: data.note,
+      title: data.title,
+      location: data.location,
+      on: data.on ? 1 : 0,
+    }),
+  sendSchedule: (project) => call(SCHEDULE + 'send_schedule', { project }),
+  eventActivities: () => call('frappe.client.get_list', { doctype: 'Event Activity', fields: ['name'], order_by: 'name asc', limit_page_length: 500 }),
+  equipmentBundles: () => call('frappe.client.get_list', { doctype: 'Equipment Bundle', fields: ['name'], order_by: 'name asc', limit_page_length: 500 }),
+  users: () => call('frappe.client.get_list', { doctype: 'User', fields: ['name'], filters: [['enabled', '=', 1]], order_by: 'name asc', limit_page_length: 500 }),
   datasheets: (project) => call(DATASHEETS + 'list_datasheets', { project }),
   datasheetRows: (name) => call(DATASHEETS + 'datasheet_rows', { name }),
   createDatasheet: (args) => call(DATASHEETS + 'create_datasheet', args),

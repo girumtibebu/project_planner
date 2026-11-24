@@ -17,11 +17,9 @@
  "fields": [
   {
    "fieldname": "equipment_bundle",
-   "fieldtype": "Link",
+   "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Equipment Bundle",
-   "options": "Equipment Bundle",
-   "reqd": 1
+   "label": "Equipment"
   },
   {
    "fieldname": "quantity",

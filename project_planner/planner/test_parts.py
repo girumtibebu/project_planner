@@ -186,7 +186,8 @@ class TestParts(IntegrationTestCase):
 		page = frappe.db.get_value("Planner Page", {"project": project, "page_kind": "List"})
 		frappe.get_doc({"doctype": "Planner List Line", "page": page, "item": "Wireless mic", "qty": 6, "unit": "pcs"}).insert()
 		text = notify.build_text(project, note="Load-in moved to 7am")
-		self.assertIn("Wireless mic: 6 pcs", text)
+		self.assertTrue(text.startswith("Project Update Alert!\nStatus changed to:"))
+		self.assertNotIn("Wireless mic", text)  # planner lists are not part of the alert
 		self.assertIn("Load-in moved to 7am", text)
 		self.assertIn(f"/project-planner/{project}", text)
 

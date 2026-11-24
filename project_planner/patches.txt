@@ -14,5 +14,3 @@ project_planner.patches.bom_to_lists
 project_planner.patches.list_templates
 project_planner.patches.list_template_text
 project_planner.patches.views_per_project
-project_planner.patches.remove_schedule_tables
-project_planner.patches.remove_classic_doctypes

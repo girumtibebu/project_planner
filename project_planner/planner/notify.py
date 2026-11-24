@@ -1,77 +1,46 @@
-"""Team notifications: an at-a-glance project summary sent to n8n, which posts it to Discord or Telegram.
+"""Team notifications: the project alert sent to n8n, which posts it to Discord or Telegram.
 
-The text is kept in Project.ep_notify_text, so a desk Webhook or n8n can also read it.
-It is sent when the project status changes and when someone presses "Notify team".
-n8n gets JSON: event, project, project_name, status, customer, url, note and text.
+The alert is kept in two read-only fields on Project:
+- ep_notify_text: plain text (Discord and anything that reads text).
+- ep_notify_html: the same message in Telegram-safe HTML (bold headings, no other tags).
+A desk Webhook or the Telegram webhook can read either field.
+It is sent when the project status changes, when the schedule is sent or updated, and when someone presses "Notify team".
+n8n gets JSON: event, project, project_name, status, customer, url, note, text and html.
 """
+
+import html
 
 import frappe
 from frappe import _
 from frappe.utils import get_datetime, get_url
 
-SHOW_LINES = 6  # lines shown per list before "+ n more"
+from project_planner.planner import schedule
+
+HEADINGS = ("Project Update Alert!", "EQUIPMENT DETAILS:", "PROJECT TIMELINE:")
 
 
-def build_text(project, note=None):
+def build_text(project, note=None, headline=None):
 	doc = frappe.get_doc("Project", project)
-	out = [f"🔔 Project update: {doc.status}", f"✅ Project: {doc.project_name}"]
-	if doc.customer:
-		out.append(f"👤 Client: {frappe.db.get_value('Customer', doc.customer, 'customer_name') or doc.customer}")
-	if doc.get("ep_location"):
-		out.append(f"📍 Venue: {doc.ep_location}")
-	if doc.expected_start_date:
-		end = f" → {fmt_day(doc.expected_end_date)}" if doc.expected_end_date and doc.expected_end_date != doc.expected_start_date else ""
-		out.append(f"🗓️ Dates: {fmt_day(doc.expected_start_date)}{end}")
+	out = ["Project Update Alert!", headline or f"Status changed to: {doc.status}", "", f"Project: {doc.project_name}"]
+	equipment = schedule.equipment_lines(doc)
+	if equipment:
+		out += ["", "EQUIPMENT DETAILS:", *equipment]
+	timeline = schedule.timeline_lines(doc)
+	if timeline:
+		out += ["", "PROJECT TIMELINE:", *timeline]
 	if note and note.strip():
-		out += ["", f"📝 {note.strip()}"]
-
-	schedule = schedule_lines(project)
-	if schedule:
-		out += ["", "SCHEDULE:", *schedule]
-	for list_type, lines in list_lines(project).items():
-		out += ["", f"{list_type.upper()}:", *lines]
-	out += ["", f"🔗 Open project: {project_url(project)}"]
+		out += ["", f"Note: {note.strip()}"]
+	out += ["", f"Open project: {project_url(project)}"]
 	return "\n".join(out)
 
 
-def schedule_lines(project):
-	"""One line per day of the run of show: first start, last end and how many slots."""
-	days = {}
-	for row in frappe.get_all(
-		"Task",
-		filters={"project": project, "type": "Run of Show", "exp_start_date": ["is", "set"], "status": ["!=", "Cancelled"]},
-		fields=["subject", "exp_start_date", "exp_end_date"],
-		order_by="exp_start_date asc",
-	):
-		start = get_datetime(row.exp_start_date)
-		end = get_datetime(row.exp_end_date or row.exp_start_date)
-		day = days.setdefault(start.date(), {"start": start, "end": end, "count": 0, "first": row.subject})
-		day["end"] = max(day["end"], end)
-		day["count"] += 1
-	return [
-		f"• {d['start']:%a %d %b}: {d['start']:%H:%M}–{d['end']:%H:%M}, {d['first']}" + (f" + {d['count'] - 1} more" if d["count"] > 1 else "")
-		for d in days.values()
-	]
+def build_html(text):
+	"""Telegram HTML: the headings in bold, everything else escaped as plain text."""
+	return "\n".join(f"<b>{html.escape(line)}</b>" if line in HEADINGS else html.escape(line) for line in text.split("\n"))
 
 
-def list_lines(project):
-	"""The item lists by type: a heading per list, then its first lines."""
-	by_type = {}
-	for page in frappe.get_all(
-		"Planner Page",
-		filters={"project": project, "page_kind": "List"},
-		fields=["name", "title", "list_type", "list_section", "icon", "list_status"],
-		order_by="sort_order asc, creation asc",
-	):
-		lines = frappe.get_all("Planner List Line", filters={"page": page.name}, fields=["item", "qty", "unit"], order_by="sort_order asc, creation asc")
-		if not lines:
-			continue
-		out = by_type.setdefault(page.list_type or "Lists", [])
-		out.append(f"{page.icon or '🔧'} {page.list_section or page.title} ({page.list_status}):")
-		out += [f"  • {line.item}: {qty(line.qty)} {line.unit}" for line in lines[:SHOW_LINES]]
-		if len(lines) > SHOW_LINES:
-			out.append(f"  • + {len(lines) - SHOW_LINES} more")
-	return by_type
+def project_url(project):
+	return get_url(f"/project-planner/{project}")
 
 
 def qty(value):
@@ -82,16 +51,12 @@ def fmt_day(value):
 	return f"{get_datetime(value):%a %d %b %Y}"
 
 
-def project_url(project):
-	return get_url(f"/project-planner/{project}")
-
-
 # ── sending ───────────────────────────────────────────────────────────────────
 
 
 @frappe.whitelist(methods=["POST"])
 def notify_team(project, note=None, preview=0):
-	"""Refresh the summary and, unless previewing, send it to n8n."""
+	"""Refresh the alert and, unless previewing, send it to n8n."""
 	from project_planner.planner.api import check_project
 
 	check_project(project, "write")
@@ -113,9 +78,15 @@ def on_project_update(doc, method=None):
 		send(doc.name, "status_change", text)
 
 
-def refresh(project, note=None):
-	text = build_text(project, note)
-	frappe.db.set_value("Project", project, "ep_notify_text", text, update_modified=False)
+def refresh(project, note=None, headline=None):
+	"""Store the alert in the Project fields and return the plain text."""
+	text = build_text(project, note, headline)
+	frappe.db.set_value(
+		"Project",
+		project,
+		{"ep_notify_text": text, "ep_notify_html": build_html(text)},
+		update_modified=False,
+	)
 	return text
 
 
@@ -125,7 +96,8 @@ def webhook_url():
 
 def send(project, event, text, note=None):
 	doc = frappe.db.get_value("Project", project, ["project_name", "status", "customer"], as_dict=True)
-	payload = {"event": event, "project": project, **doc, "url": project_url(project), "note": note, "text": text}
+	html_text = frappe.db.get_value("Project", project, "ep_notify_html")
+	payload = {"event": event, "project": project, **doc, "url": project_url(project), "note": note, "text": text, "html": html_text}
 	frappe.enqueue(post, queue="short", url=webhook_url(), payload=payload, enqueue_after_commit=True)
 
 

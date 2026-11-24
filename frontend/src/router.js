@@ -13,6 +13,7 @@ const routes = [
   { path: '/:project/pages/:page?', name: 'pages', component: () => import('./pages/Pages.vue') },
   { path: '/:project/settings', name: 'settings', component: () => import('./pages/Settings.vue') },
   { path: '/:project/datasheets/:name?', name: 'datasheets', component: () => import('./pages/Datasheets.vue') },
+  { path: '/:project/schedule', name: 'schedule', component: () => import('./pages/Schedule.vue') },
 ]
 
 export default createRouter({ history: createWebHistory('/project-planner'), routes })
