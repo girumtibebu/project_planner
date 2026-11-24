@@ -478,6 +478,17 @@ const datasheetRows = computed(() =>
 )
 const datasheetSection = computed(() => ({ key: 'datasheets', label: 'Datasheets', empty: 'No datasheets yet', newDatasheet: true, rows: datasheetRows.value }))
 
+/** Item lists: a section per list type (e.g. Tech BOM), its lists in the project's order.
+ * A type with templates shows even before the project has a list of it, for its New list row. */
+const listSections = computed(() => {
+  const types = new Map((ctx.part_options || []).filter((p) => p.kind === 'list' && p.list_type === 'Tech BOM').map((p) => [p.list_type, []]))
+  for (const page of byRank(ctx.pages.filter((p) => p.page_kind === 'List' && p.list_type === 'Tech BOM'))) {
+    const type = page.list_type || 'Lists'
+    types.set(type, [...(types.get(type) || []), page])
+  }
+  return [...types].map(([type, pages]) => ({ key: `list:${type}`, type, label: type === 'Tech BOM' ? 'Equipment' : type, empty: ' ', rows: pages.map((p) => pageRow(p, p.title, 'lucide-package', p.icon)) }))
+})
+
 // the Pages core group: every page, in the project's order (a page's category is a template setting, not a group)
 const pageSections = computed(() => [
   {
@@ -488,7 +499,7 @@ const pageSections = computed(() => [
     rows: pageTree.value.map((p) => pageRow(p, p.title, PAGE_ICON[p.page_kind] || 'lucide-file-text', p.icon)),
   },
 ])
-const CORE_GROUPS = ['lists', 'views', 'pages', 'datasheets']
+const CORE_GROUPS = ['lists', 'views', 'pages', 'datasheets', 'list:Tech BOM']
 
 // the four groups: work item lists, views, documents (pages and spreadsheets), Tech BOM
 const sections = computed(() => [
@@ -502,6 +513,7 @@ const sections = computed(() => [
   // saved views sit here, including one saved from a work item list; only New work item adds to Work items
   { key: 'views', label: 'Views', empty: 'Save a view from Work items', rows: byRank(ctx.views.filter((v) => !isWorkList(v))).map((v) => viewRow(v, isList(v) ? listIcon(v) : LAYOUT_ICON[v.layout])) },
   ...pageSections.value,
+  ...listSections.value,
   datasheetSection.value,
 ])
 
