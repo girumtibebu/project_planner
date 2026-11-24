@@ -123,7 +123,7 @@
         <!-- What the team gets on Send / Update -->
         <section class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold text-ink-gray-8">Notification preview</h2>
-          <pre class="whitespace-pre-wrap rounded-md border border-outline-gray-2 bg-surface-gray-1 p-3 font-sans text-sm text-ink-gray-8">{{ s.preview }}</pre>
+          <pre class="whitespace-pre-wrap font-sans text-xs text-ink-gray-4">{{ s.preview }}</pre>
         </section>
       </template>
     </div>

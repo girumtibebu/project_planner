@@ -465,29 +465,20 @@ watch(() => route.fullPath, loadDatasheets, { immediate: true })
 const datasheetRows = computed(() =>
   datasheets.value.map((s) => ({
     kind: 'datasheet',
-    source: { owner: null },
+    source: { owner: s.owner },
+    is_locked: !!s.is_locked,
     name: s.name,
     parent: '',
     depth: 0,
     label: s.title,
     icon: s.icon || 'lucide-table-2',
+    emoji: s.icon || '',
     color: 'text-ink-gray-7',
     to: { name: 'datasheets', params: { project: route.params.project, name: s.name } },
     active: route.name === 'datasheets' && route.params.name === s.name,
   })),
 )
 const datasheetSection = computed(() => ({ key: 'datasheets', label: 'Datasheets', empty: 'No datasheets yet', newDatasheet: true, rows: datasheetRows.value }))
-
-/** Item lists: a section per list type (e.g. Tech BOM), its lists in the project's order.
- * A type with templates shows even before the project has a list of it, for its New list row. */
-const listSections = computed(() => {
-  const types = new Map((ctx.part_options || []).filter((p) => p.kind === 'list' && p.list_type === 'Tech BOM').map((p) => [p.list_type, []]))
-  for (const page of byRank(ctx.pages.filter((p) => p.page_kind === 'List' && p.list_type === 'Tech BOM'))) {
-    const type = page.list_type || 'Lists'
-    types.set(type, [...(types.get(type) || []), page])
-  }
-  return [...types].map(([type, pages]) => ({ key: `list:${type}`, type, label: type === 'Tech BOM' ? 'Equipment' : type, empty: ' ', rows: pages.map((p) => pageRow(p, p.title, 'lucide-package', p.icon)) }))
-})
 
 // the Pages core group: every page, in the project's order (a page's category is a template setting, not a group)
 const pageSections = computed(() => [
@@ -499,7 +490,7 @@ const pageSections = computed(() => [
     rows: pageTree.value.map((p) => pageRow(p, p.title, PAGE_ICON[p.page_kind] || 'lucide-file-text', p.icon)),
   },
 ])
-const CORE_GROUPS = ['lists', 'views', 'pages', 'datasheets', 'list:Tech BOM']
+const CORE_GROUPS = ['lists', 'views', 'pages', 'datasheets']
 
 // the four groups: work item lists, views, documents (pages and spreadsheets), Tech BOM
 const sections = computed(() => [
@@ -513,7 +504,6 @@ const sections = computed(() => [
   // saved views sit here, including one saved from a work item list; only New work item adds to Work items
   { key: 'views', label: 'Views', empty: 'Save a view from Work items', rows: byRank(ctx.views.filter((v) => !isWorkList(v))).map((v) => viewRow(v, isList(v) ? listIcon(v) : LAYOUT_ICON[v.layout])) },
   ...pageSections.value,
-  ...listSections.value,
   datasheetSection.value,
 ])
 
@@ -521,14 +511,14 @@ const sections = computed(() => [
 // the owner (or a manager) locks and unlocks; a locked row is deleted only by them
 const canLock = (row) => row.source.owner === ctx.user || ctx.can.manage
 function rowMenu(row) {
-  if (!ctx.can.write || row.kind === 'items' || row.kind === 'datasheet') return []
+  if (!ctx.can.write || row.kind === 'items') return []
   const { kind, is_locked } = row
   const out = []
-  if (kind === 'view' || kind === 'page') out.push({ label: 'Rename', icon: 'lucide-pencil', onClick: () => openRowEdit(row) })
+  if (kind === 'view' || kind === 'page' || kind === 'datasheet') out.push({ label: 'Rename', icon: 'lucide-pencil', onClick: () => openRowEdit(row) })
   if (canLock(row)) {
     out.push({ label: is_locked ? 'Unlock' : 'Lock', icon: is_locked ? 'lucide-lock-open' : 'lucide-lock', onClick: () => setLock(row, !is_locked) })
   }
-  if (!is_locked || canLock(row)) out.push({ label: kind === 'view' ? 'Delete view' : 'Delete page', icon: 'lucide-trash-2', theme: 'red', onClick: () => remove(row) })
+  if (!is_locked || canLock(row)) out.push({ label: 'Delete', icon: 'lucide-trash-2', theme: 'red', onClick: () => remove(row) })
   return out
 }
 
@@ -557,6 +547,10 @@ async function saveEdit() {
     } else if (t.kind === 'view') {
       await api.saveView({ name: t.row.name, title, icon: editIcon.value })
       await loadProject(ctx.project.name)
+    } else if (t.kind === 'datasheet') {
+      if (title !== t.label) await api.setValue('Planner Datasheet', t.row.name, 'title', title)
+      if ((editIcon.value || '') !== (t.emoji || '')) await api.setValue('Planner Datasheet', t.row.name, 'icon', editIcon.value || null)
+      await loadDatasheets()
     } else {
       if (title !== t.label) await api.setValue('Planner Page', t.row.name, 'title', title)
       if ((editIcon.value || '') !== (t.emoji || '')) await api.setValue('Planner Page', t.row.name, 'icon', editIcon.value || null)
@@ -569,7 +563,7 @@ async function saveEdit() {
 }
 
 async function setLock(row, lock) {
-  const what = row.kind === 'view' ? 'view' : 'page'
+  const what = row.kind === 'view' ? 'view' : row.kind === 'datasheet' ? 'datasheet' : 'page'
   const ok = await confirmAction(
     lock
       ? { title: `Lock "${row.label}"?`, message: `Others can still open the ${what}, but only you can change, unlock or delete it.`, action: 'Lock' }
@@ -578,14 +572,28 @@ async function setLock(row, lock) {
   if (!ok) return
   try {
     if (row.kind === 'view') await api.saveView({ name: row.name, is_locked: lock ? 1 : 0 })
+    else if (row.kind === 'datasheet') await api.setValue('Planner Datasheet', row.name, 'is_locked', lock ? 1 : 0)
     else await api.setValue('Planner Page', row.name, 'is_locked', lock ? 1 : 0)
-    await loadProject(ctx.project.name)
+    if (row.kind === 'datasheet') await loadDatasheets()
+    else await loadProject(ctx.project.name)
   } catch (err) {
     fail(err)
   }
 }
 
+async function removeDatasheet(row) {
+  const ok = await confirmAction({ title: `Delete "${row.label}"?`, message: 'The datasheet and its lines will be deleted. This cannot be undone.', action: 'Delete', danger: true })
+  if (!ok) return
+  try {
+    await api.remove('Planner Datasheet', row.name)
+    await loadDatasheets()
+    if (row.active) router.push(link('items'))
+  } catch (err) {
+    fail(err)
+  }
+}
 async function remove(row) {
+  if (row.kind === 'datasheet') return removeDatasheet(row)
   const page = row.kind === 'page'
   const children = page && ctx.pages.some((p) => p.parent_page === row.name)
   const ok = await confirmAction({

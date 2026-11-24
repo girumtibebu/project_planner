@@ -55,7 +55,7 @@ def send_schedule(project):
 		frappe.throw("Turn the schedule on before sending it")
 	_check_complete(doc)
 	digest = _digest(doc)
-	headline = "Schedule updated" if doc.get("ep_schedule_sent_at") else "Schedule sent"
+	headline = "Project Schedule Update" if doc.get("ep_schedule_sent_at") else "New Project Schedule"
 	text = notify.refresh(project, headline=headline)
 	notify.send(project, "schedule", text)
 	frappe.db.set_value("Project", project, {"ep_schedule_sent_at": now_datetime(), "ep_schedule_sent_hash": digest})
@@ -105,7 +105,7 @@ def _payload(doc):
 		"sent_at": str(sent_at) if sent_at else None,
 		"changed": bool(sent_at) and digest != doc.get("ep_schedule_sent_hash"),
 		# what the team will get on the next Send or Update, built the same way as the message itself
-		"preview": notify.build_text(doc.name, headline="Schedule updated" if sent_at else "Schedule sent"),
+		"preview": notify.build_text(doc.name, headline="Project Schedule Update" if sent_at else "New Project Schedule"),
 	}
 
 

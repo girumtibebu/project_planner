@@ -87,7 +87,7 @@ def list_datasheets(project):
 	return frappe.get_all(
 		"Planner Datasheet",
 		filters={"project": project},
-		fields=["name", "title", "icon", "source", "list_type", "sort_order"],
+		fields=["name", "title", "icon", "source", "list_type", "sort_order", "is_locked", "owner"],
 		order_by="sort_order asc, creation asc",
 	)
 

@@ -67,8 +67,8 @@ class TestSchedule(IntegrationTestCase):
 
 	def test_alert_follows_the_project_update_sample(self):
 		self.save(note="")
-		text = notify.refresh(self.project, headline="Schedule sent")
-		self.assertIn("Project Update Alert!\nSchedule sent\n", text)
+		text = notify.refresh(self.project, headline="New Project Schedule")
+		self.assertTrue(text.startswith("New Project Schedule\n\nProject:"))
 		self.assertIn("EQUIPMENT DETAILS:\n•  Stage truss 6m: 4", text)
 		self.assertIn("PROJECT TIMELINE:\n•  Setup Day: 2026-12-11 08:00:00 to 2026-12-11 12:00:00", text)
 		html = frappe.db.get_value("Project", self.project, "ep_notify_html")
