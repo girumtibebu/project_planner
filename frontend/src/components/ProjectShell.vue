@@ -226,7 +226,7 @@ const menu = computed(() => [
   ...(ctx.can.manage ? [{ label: 'Settings', icon: 'lucide-settings', onClick: () => router.push(link('settings')) }] : []),
   ...(ctx.can.write ? [{ label: 'Notify team', icon: 'lucide-send', onClick: () => (notifyOpen.value = true) }] : []),
   ...(ctx.can.manage ? [{ label: 'Save as template', icon: 'lucide-layout-template', onClick: () => (templateOpen.value = true) }] : []),
-  { label: 'All projects', icon: 'lucide-folder-kanban', onClick: () => (window.location.href = '/planner') },
+  { label: 'All projects', icon: 'lucide-folder-kanban', onClick: () => (window.location.href = '/project-planner') },
   { label: 'Back to desk', icon: 'lucide-arrow-left', onClick: openDesk },
   { label: 'Log out', icon: 'lucide-log-out', theme: 'red', onClick: () => (window.location.href = '/?cmd=web_logout') },
 ])

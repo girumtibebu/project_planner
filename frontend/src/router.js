@@ -15,4 +15,4 @@ const routes = [
   { path: '/:project/datasheets/:name?', name: 'datasheets', component: () => import('./pages/Datasheets.vue') },
 ]
 
-export default createRouter({ history: createWebHistory('/planner'), routes })
+export default createRouter({ history: createWebHistory('/project-planner'), routes })

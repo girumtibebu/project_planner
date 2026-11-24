@@ -18,9 +18,9 @@ doctype_js = {
     "Task": ["public/js/task_list.js", "public/js/task_planner.js"],
 }
 
-# the planner SPA: /planner/<project>/...
+# the planner SPA: /project-planner/<project>/...
 website_route_rules = [
-    {"from_route": "/planner/<path:app_path>", "to_route": "planner"},
+    {"from_route": "/project-planner/<path:app_path>", "to_route": "project-planner"},
 ]
 
 doc_events = {

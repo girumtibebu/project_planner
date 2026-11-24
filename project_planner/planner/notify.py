@@ -83,7 +83,7 @@ def fmt_day(value):
 
 
 def project_url(project):
-	return get_url(f"/planner/{project}")
+	return get_url(f"/project-planner/{project}")
 
 
 # ── sending ───────────────────────────────────────────────────────────────────

@@ -11,7 +11,7 @@ export default defineConfig({
       jinjaBootData: true,
       buildConfig: {
         outDir: '../project_planner/public/planner',
-        indexHtmlPath: '../project_planner/www/planner.html',
+        indexHtmlPath: '../project_planner/www/project-planner.html',
         emptyOutDir: true,
         sourcemap: true,
       },

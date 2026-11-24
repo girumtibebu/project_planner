@@ -307,7 +307,7 @@ const moreMenu = [
 ]
 
 function copyLink() {
-  const url = `${window.location.origin}/planner/${encodeURIComponent(ctx.project.name)}/item/${itemId(ctx.project, item.value)}`
+  const url = `${window.location.origin}/project-planner/${encodeURIComponent(ctx.project.name)}/item/${itemId(ctx.project, item.value)}`
   navigator.clipboard?.writeText(url)
   toast.success('Link copied')
 }

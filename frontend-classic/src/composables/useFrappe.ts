@@ -10,7 +10,7 @@ let csrfFetchPromise: Promise<void> | null = null;
 
 /* ── helpers ─────────────────────────────────────────────────────────────── */
 
-/** Token injected by `<!-- csrf_token -->` on `/planner` or by ensureCsrfToken(). */
+/** Token injected by `<!-- csrf_token -->` on `/project-planner` or by ensureCsrfToken(). */
 function csrfToken(): string {
   const g = typeof globalThis !== "undefined" ? (globalThis as any) : null;
   const fromWin = g?.frappe?.csrf_token;

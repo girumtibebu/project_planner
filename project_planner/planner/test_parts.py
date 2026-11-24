@@ -188,7 +188,7 @@ class TestParts(IntegrationTestCase):
 		text = notify.build_text(project, note="Load-in moved to 7am")
 		self.assertIn("Wireless mic: 6 pcs", text)
 		self.assertIn("Load-in moved to 7am", text)
-		self.assertIn(f"/planner/{project}", text)
+		self.assertIn(f"/project-planner/{project}", text)
 
 	def test_unknown_part_is_refused(self):
 		self.assertRaises(frappe.ValidationError, self.create, ["brief", "nope"])

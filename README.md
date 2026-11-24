@@ -20,7 +20,7 @@ bench --site <your-site> install-app project_planner
 bench --site <your-site> migrate
 ```
 
-The planner is served at `/planner` on the site. The built frontend is committed under `project_planner/public/planner`, so a new install needs no Node build step.
+The planner is served at `/project-planner` on the site. The built frontend is committed under `project_planner/public/planner`, so a new install needs no Node build step.
 
 ## Develop
 

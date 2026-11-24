@@ -1,5 +1,5 @@
 <template>
-  <!-- Full page work item: /planner/<project>/item/EVT-12 (or the Task name) -->
+  <!-- Full page work item: /project-planner/<project>/item/EVT-12 (or the Task name) -->
   <div v-if="name" class="h-full">
     <ItemDetail :name="name" :items="items" mode="page" @navigate="go" @deleted="back" />
   </div>

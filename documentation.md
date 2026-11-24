@@ -74,7 +74,7 @@ Without the rental app, nothing of this shows, and the planner works as before.
    bench --site <your-site> migrate
    ```
 
-3. Open `/planner` and create a project, or set up an existing project from the desk.
+3. Open `/project-planner` and create a project, or set up an existing project from the desk.
 4. Optional: install `rental_management` on the same site to enable the warehouse.
 
 ### Project types and states
