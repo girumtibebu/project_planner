@@ -78,7 +78,7 @@ def schedule_ics(project):
 def timeline_lines(doc):
 	"""PROJECT TIMELINE entries: activity type, then from and to."""
 	return [
-		f"•  {row.event_activity}: {get_datetime(row.from_datetime):%Y-%m-%d %H:%M:%S} to {get_datetime(row.to_datetime):%Y-%m-%d %H:%M:%S}"
+		f"•  {row.event_activity}: {get_datetime(row.from_datetime):%d %b %Y, %H:%M} to {get_datetime(row.to_datetime):%d %b %Y, %H:%M}"
 		for row in _complete(_time_sorted(doc.get(TIME_TABLE) or []))
 	]
 
