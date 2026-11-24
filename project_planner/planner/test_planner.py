@@ -167,7 +167,14 @@ class TestPlanner(IntegrationTestCase):
 		self.task("Not mine")
 		home = api.get_home()
 		self.assertIn(mine.name, [i.name for i in home["items"]])
-		project = next(p for p in home["projects"] if p["name"] == self.project.name)
+		projects = api.list_projects(tab="mine")["rows"]
+		project = next(p for p in projects if p["name"] == self.project.name)
+		first = api.list_projects(tab="all", page_size=1)
+		self.assertEqual(len(first["rows"]), 1)
+		if first["total"] > 1:
+			self.assertTrue(first["has_more"])
+			second = api.list_projects(tab="all", page=2, page_size=1)
+			self.assertNotEqual(second["rows"][0]["name"], first["rows"][0]["name"])
 		self.assertTrue(project["is_mine"])
 		self.assertEqual(project["mine"], 1)
 		done = api.complete_item(mine.name)

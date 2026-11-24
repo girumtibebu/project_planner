@@ -176,9 +176,14 @@
                 </div>
               </div>
             </router-link>
-            <div v-if="!shownProjects.length" class="col-span-full rounded-2xl border border-dashed border-outline-gray-2 p-8 text-center text-sm text-ink-gray-5">
+            <div v-if="!shownProjects.length && !projectsLoading" class="col-span-full rounded-2xl border border-dashed border-outline-gray-2 p-8 text-center text-sm text-ink-gray-5">
               {{ projectTab === 'mine' ? 'No projects with work for you yet.' : 'No projects match.' }}
             </div>
+          </div>
+
+          <div v-if="projectsMeta.has_more || shownProjects.length" class="mt-4 flex items-center justify-center gap-3 text-sm text-ink-gray-5">
+            <span>{{ shownProjects.length }} of {{ projectsMeta.total }}</span>
+            <Button v-if="projectsMeta.has_more" variant="subtle" label="Load more" :loading="projectsLoading" @click="loadProjects(true)" />
           </div>
         </section>
       </template>
@@ -211,7 +216,8 @@ async function load() {
     home.value = await api.home()
     // open on the first tab that has something
     tab.value = ['today', 'overdue', 'week', 'later', 'none'].find((t) => bucket(t).length) || 'today'
-    if (!home.value.projects.some((p) => p.is_mine)) projectTab.value = 'all'
+    await loadProjects()
+    if (!hasMine.value) projectTab.value = 'all'
   } catch (err) {
     fail(err)
   }
@@ -283,30 +289,50 @@ const SORTS = [
   { value: 'name', label: 'Name' },
 ]
 const by = (field, desc = false) => (a, b) => (String(a[field] || '') < String(b[field] || '') ? -1 : String(a[field] || '') > String(b[field] || '') ? 1 : 0) * (desc ? -1 : 1)
-const SORTERS = {
-  mine: null, // as the server sends them
-  modified: by('modified', true),
-  created: by('created', true),
-  start: (a, b) => (!a.start) - (!b.start) || by('start')(a, b), // undated last
-  name: (a, b) => a.project_name.localeCompare(b.project_name),
+// projects load a page at a time from the server; filters and search start again from the first page
+const PROJECT_PAGE = 9
+const projects = ref([])
+const projectsMeta = ref({ total: 0, has_more: false })
+const projectsLoading = ref(false)
+const hasMine = ref(true)
+const ownerOptions = ref([])
+const projectPage = ref(0)
+async function loadProjects(more = false) {
+  if (projectsLoading.value) return
+  projectsLoading.value = true
+  try {
+    const page = more ? projectPage.value + 1 : 1
+    const res = await api.projectsPage({
+      tab: projectTab.value,
+      search: search.value.trim(),
+      owner: owner.value,
+      sort: sort.value,
+      page,
+      page_size: PROJECT_PAGE,
+    })
+    projects.value = more ? [...projects.value, ...res.rows] : res.rows
+    projectPage.value = page
+    projectsMeta.value = { total: res.total, has_more: res.has_more }
+    if (res.owners) ownerOptions.value = res.owners
+    if (res.has_mine !== undefined) hasMine.value = res.has_mine
+  } catch (err) {
+    fail(err)
+  } finally {
+    projectsLoading.value = false
+  }
 }
-const owners = computed(() => {
-  const seen = new Map((home.value?.projects || []).map((p) => [p.owner, p.owner_name]))
-  return [...seen.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label))
+watch([projectTab, owner, sort], () => loadProjects())
+let searchTimer = null
+watch(search, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => loadProjects(), 300)
 })
-
-const shownProjects = computed(() => {
-  const q = search.value.trim().toLowerCase()
-  const rows = (home.value?.projects || [])
-    .filter((p) => projectTab.value === 'all' || p.is_mine)
-    .filter((p) => !owner.value || p.owner === owner.value)
-    .filter((p) => !q || `${p.project_name} ${p.key} ${p.customer || ''}`.toLowerCase().includes(q))
-  return SORTERS[sort.value] ? [...rows].sort(SORTERS[sort.value]) : rows
-})
+const owners = ownerOptions
+const shownProjects = computed(() => projects.value)
 const openProject = (p) => router.push({ name: 'items', params: { project: p.name } })
 
 const id = (item) => (home.value.keys[item.project] && item.ep_sequence ? `${home.value.keys[item.project]}-${item.ep_sequence}` : item.name)
-const projectName = (name) => home.value.projects.find((p) => p.name === name)?.project_name || name
+const projectName = (name) => home.value.project_names?.[name] || name
 const userName = (user) => user?.split('@')[0].replace(/^\w/, (c) => c.toUpperCase())
 const strip = (html) => String(html || '').replace(/<[^>]+>/g, '')
 

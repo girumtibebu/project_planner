@@ -39,6 +39,7 @@ export const api = {
     }),
   project: (project) => call(P + 'get_project', { project }),
   home: () => call(P + 'get_home'),
+  projectsPage: (args) => call(P + 'list_projects', args),
   completeItem: (name) => call(P + 'complete_item', { name }),
   items: (project, filters, orderBy) => call(P + 'list_items', { project, filters: json(filters), order_by: orderBy }),
   item: (name) => call(P + 'get_item', { name }),

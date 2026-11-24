@@ -514,9 +514,28 @@ HOME_ITEM_FIELDS = [
 ]
 
 
+PROJECT_PAGE_SIZE = 9  # project cards per page on the home page
+PROJECT_CARD_FIELDS = [
+	"name",
+	"project_name",
+	"ep_key",
+	"project_type",
+	"status",
+	"expected_start_date",
+	"expected_end_date",
+	"percent_complete",
+	"customer",
+	"modified",
+	"creation",
+	"owner",
+]
+PROJECT_SORTS = {"modified": "modified desc", "created": "creation desc", "start": "expected_start_date asc", "name": "project_name asc"}
+OPEN_PROJECTS = ["Open", "On hold"]
+
+
 @frappe.whitelist()
 def get_home():
-	"""The signed-in user's dashboard: open work assigned to them, their projects, recent activity."""
+	"""The signed-in user's dashboard: their open work, counts and recent activity. Projects load a page at a time (list_projects)."""
 	user = frappe.session.user
 	mine = frappe.get_list(
 		"Task",
@@ -526,23 +545,23 @@ def get_home():
 		limit_page_length=300,
 	)
 	mine = describe(mine)
-
-	projects = projects_overview(user, {i.project for i in mine})
-	keys = {p["name"]: p["key"] for p in projects}
+	item_projects = frappe.get_all(
+		"Project",
+		filters={"name": ["in", list({i.project for i in mine}) or ["-"]]},
+		fields=["name", "project_name", "ep_key", "project_type"],
+	)
 	states = {}
-	for p in projects:
-		for state in get_states(p["project_type"]):
+	for project_type in {p.project_type for p in item_projects} | {None}:
+		for state in get_states(project_type):
 			states[state["name"]] = {"title": state["title"], "state_group": state["state_group"], "color": state["color"]}
-	for state in get_states(None):
-		states[state["name"]] = {"title": state["title"], "state_group": state["state_group"], "color": state["color"]}
 
 	week_ago = frappe.utils.add_days(frappe.utils.today(), -7)
 	return {
 		"user": user,
 		"full_name": frappe.utils.get_fullname(user),
 		"items": mine,
-		"projects": projects,
-		"keys": keys,
+		"project_names": {p.name: p.project_name for p in item_projects},
+		"keys": {p.name: p.ep_key for p in item_projects},
 		"states": states,
 		"completed_this_week": frappe.db.count(
 			"Task", {"completed_by": user, "status": "Completed", "completed_on": [">=", week_ago]}
@@ -552,18 +571,79 @@ def get_home():
 	}
 
 
-def projects_overview(user, with_my_items):
-	"""Open projects the user can read: theirs first (items assigned or a project member), then recent ones."""
-	member_of = set(frappe.get_all("Project User", filters={"user": user}, pluck="parent"))
-	rows = frappe.get_list(
-		"Project",
-		filters={"status": ["in", ["Open", "On hold"]]},
-		fields=["name", "project_name", "ep_key", "project_type", "status", "expected_start_date", "expected_end_date", "percent_complete", "customer", "modified", "creation", "owner"],
-		order_by="modified desc",
-		limit_page_length=200,  # shortcut: the 200 last touched open projects; page on the server when there are more
+@frappe.whitelist()
+def list_projects(tab="all", search=None, owner=None, sort="mine", page=1, page_size=PROJECT_PAGE_SIZE):
+	"""One page of the open projects on the home page.
+
+	tab "mine" shows only the user's projects; "all" lists theirs first, then the rest.
+	Counts are computed for the rows on this page only.
+	"""
+	user = frappe.session.user
+	page, page_size = max(cint(page), 1), min(max(cint(page_size), 1), 50)
+	mine_set = my_project_names(user)
+	mine_list = list(mine_set) or ["-"]
+	base = {"status": ["in", OPEN_PROJECTS]}
+	if owner:
+		base["owner"] = owner
+	or_filters = None
+	if search and str(search).strip():
+		q = f"%{str(search).strip()}%"
+		or_filters = [["Project", "project_name", "like", q], ["Project", "ep_key", "like", q], ["Project", "customer", "like", q]]
+	in_mine, not_mine = {"name": ["in", mine_list]}, {"name": ["not in", mine_list]}
+
+	def fetch(extra, offset, length, order):
+		return frappe.get_all(
+			"Project",
+			filters={**base, **extra},
+			or_filters=or_filters,
+			fields=PROJECT_CARD_FIELDS,
+			order_by=order,
+			limit_start=offset,
+			limit_page_length=length,
+		)
+
+	def count(extra):
+		return len(frappe.get_all("Project", filters={**base, **extra}, or_filters=or_filters, pluck="name"))
+
+	start = (page - 1) * page_size
+	if sort == "mine":
+		mine_total = count(in_mine)
+		total = mine_total + (0 if tab == "mine" else count(not_mine))
+		rows = fetch(in_mine, start, page_size, "modified desc") if start < mine_total else []
+		if tab != "mine" and len(rows) < page_size:
+			rows += fetch(not_mine, max(start - mine_total, 0), page_size - len(rows), "modified desc")
+	else:
+		extra = in_mine if tab == "mine" else {}
+		total = count(extra)
+		rows = fetch(extra, start, page_size, PROJECT_SORTS.get(sort, "modified desc"))
+
+	counts = project_counts([r.name for r in rows], user)
+	owners = {u.name: u.full_name for u in frappe.get_all("User", filters={"name": ["in", list({r.owner for r in rows}) or ["-"]]}, fields=["name", "full_name"])}
+	result = {
+		"rows": [project_card(r, counts, owners, mine_set) for r in rows],
+		"total": total,
+		"has_more": start + len(rows) < total,
+	}
+	if page == 1:
+		owner_names = frappe.get_all("Project", filters={"status": ["in", OPEN_PROJECTS]}, pluck="owner", distinct=True)
+		names = {u.name: u.full_name for u in frappe.get_all("User", filters={"name": ["in", owner_names or ["-"]]}, fields=["name", "full_name"])}
+		result["owners"] = sorted(({"value": o, "label": names.get(o) or o} for o in owner_names), key=lambda o: o["label"])
+		result["has_mine"] = bool(frappe.get_all("Project", filters={**base, **in_mine}, pluck="name", limit=1))
+	return result
+
+
+def my_project_names(user):
+	"""Open projects the user is a member of, or has open work in."""
+	member_of = frappe.get_all("Project User", filters={"user": user}, pluck="parent")
+	with_work = frappe.get_all(
+		"Task",
+		filters=[["_assign", "like", f'%"{user}"%'], ["status", "not in", ["Completed", "Cancelled", "Template"]], ["project", "is", "set"]],
+		pluck="project",
 	)
-	owners = {u.name: u.full_name for u in frappe.get_all("User", filters={"name": ["in", list({r.owner for r in rows}) or [""]]}, fields=["name", "full_name"])}
-	names = [r.name for r in rows]
+	return set(member_of) | set(with_work)
+
+
+def project_counts(names, user):
 	counts = {}
 	if names:
 		for row in frappe.db.sql(
@@ -579,35 +659,33 @@ def projects_overview(user, with_my_items):
 			as_dict=True,
 		):
 			counts[row.project] = row
-	out = []
-	for r in rows:
-		c = counts.get(r.name) or {}
-		total = int(c.get("total") or 0)
-		closed = int(c.get("closed") or 0)
-		out.append(
-			{
-				"name": r.name,
-				"project_name": r.project_name,
-				"key": r.ep_key,
-				"project_type": r.project_type,
-				"status": r.status,
-				"start": r.expected_start_date,
-				"end": r.expected_end_date,
-				"customer": r.customer,
-				"total": total,
-				"done": closed,
-				"progress": round(closed * 100 / total) if total else round(r.percent_complete or 0),
-				"overdue": int(c.get("overdue") or 0),
-				"mine": int(c.get("mine") or 0),
-				"is_mine": r.name in with_my_items or r.name in member_of,
-				"modified": r.modified,
-				"created": r.creation,
-				"owner": r.owner,
-				"owner_name": owners.get(r.owner) or r.owner,
-			}
-		)
-	out.sort(key=lambda p: (not p["is_mine"], -p["mine"]))
-	return out
+	return counts
+
+
+def project_card(r, counts, owners, mine_set):
+	c = counts.get(r.name) or {}
+	total = int(c.get("total") or 0)
+	closed = int(c.get("closed") or 0)
+	return {
+		"name": r.name,
+		"project_name": r.project_name,
+		"key": r.ep_key,
+		"project_type": r.project_type,
+		"status": r.status,
+		"start": r.expected_start_date,
+		"end": r.expected_end_date,
+		"customer": r.customer,
+		"total": total,
+		"done": closed,
+		"progress": round(closed * 100 / total) if total else round(r.percent_complete or 0),
+		"overdue": int(c.get("overdue") or 0),
+		"mine": int(c.get("mine") or 0),
+		"is_mine": r.name in mine_set,
+		"modified": r.modified,
+		"created": r.creation,
+		"owner": r.owner,
+		"owner_name": owners.get(r.owner) or r.owner,
+	}
 
 
 def home_activity(user, my_tasks):
