@@ -7,10 +7,5 @@ frappe.ui.form.on("Project", {
 			() => (window.location.href = `/project-planner/${project}`),
 			__("Planner")
 		);
-		frm.add_custom_button(
-			__("Classic planner"),
-			() => window.open(`/planner-classic#/${project}/landing`, "_blank"),
-			__("Planner")
-		);
 	},
 });
