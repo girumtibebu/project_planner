@@ -94,6 +94,7 @@
             <div class="text-sm font-medium text-ink-gray-7">Starter lines of "{{ editList.name }}"</div>
             <div class="flex flex-wrap gap-2">
               <TextInput v-model="templateDrafts[editList.name].department" size="sm" placeholder="Department" class="w-44" />
+              <Select v-model="templateDrafts[editList.name].company" :options="companyOptions" size="sm" class="w-64" />
               <TextInput v-model="templateDrafts[editList.name].description" size="sm" placeholder="Description" class="min-w-56 flex-1" />
             </div>
             <div v-for="(line, i) in templateDrafts[editList.name].lines" :key="i" class="flex flex-wrap items-center gap-2">
@@ -176,6 +177,11 @@ const categoryOptions = computed(() => [
   ...(lib.value?.page_categories || []).map((c) => ({ value: c.name, label: c.name })),
 ])
 
+const companyOptions = computed(() => [
+  { value: '', label: 'Every company' },
+  ...(lib.value?.companies || []).map((c) => ({ value: c, label: c })),
+])
+
 const pageCards = computed(() =>
   (lib.value?.page_templates || []).map((p) => ({
     key: p.name,
@@ -203,7 +209,7 @@ const listCards = (t) =>
       key: tpl.name,
       title: tpl.name,
       icon: tpl.icon || t.icon || 'lucide-package',
-      description: [tpl.department, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines'].filter(Boolean).join(' · '),
+      description: [tpl.department, tpl.company && `Only ${tpl.company}`, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines'].filter(Boolean).join(' · '),
       removable: true,
     }))
 
@@ -222,7 +228,7 @@ function fill(data) {
   for (const t of data.list_types) drafts[t.name] = copy({ ...t, pickable: Boolean(t.pickable) })
   for (const k of Object.keys(templateDrafts)) delete templateDrafts[k]
   for (const t of data.list_templates) {
-    templateDrafts[t.name] = copy({ department: t.department || '', description: t.description || '', lines: t.lines.map((l) => ({ ...l, extra: l.extra || {} })) })
+    templateDrafts[t.name] = copy({ department: t.department || '', company: t.company || '', description: t.description || '', lines: t.lines.map((l) => ({ ...l, extra: l.extra || {} })) })
   }
 }
 
@@ -267,7 +273,7 @@ async function saveType() {
 async function saveTemplate(templateName) {
   const d = templateDrafts[templateName]
   const type = editList.value.list_type
-  await run(() => api.saveListTemplate({ name: templateName, list_type: type, department: d.department, description: d.description, lines: d.lines }), 'Starter lines saved')
+  await run(() => api.saveListTemplate({ name: templateName, list_type: type, department: d.department, company: d.company, description: d.description, lines: d.lines }), 'Starter lines saved')
 }
 function addLine(templateName) {
   templateDrafts[templateName].lines.push({ item: '', note: '', sourcing: 'Internal', extra: {} })

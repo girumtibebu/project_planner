@@ -225,7 +225,7 @@ const shownListTypes = computed(() => listTypes.value.filter((t) => !route.query
 
 onMounted(async () => {
   try {
-    ;[templates.value, listTypes.value] = await Promise.all([api.pageTemplates(), api.listTemplates()])
+    ;[templates.value, listTypes.value] = await Promise.all([api.pageTemplates(), api.listTemplates(ctx.project.name)])
   } catch (err) {
     fail(err)
   }
@@ -361,7 +361,7 @@ async function create(template = null, parent = null) {
 }
 
 async function reloadTemplates() {
-  ;[templates.value, listTypes.value] = await Promise.all([api.pageTemplates(), api.listTemplates()])
+  ;[templates.value, listTypes.value] = await Promise.all([api.pageTemplates(), api.listTemplates(ctx.project.name)])
 }
 async function removePageTemplate(t) {
   const ok = await confirmAction({ title: `Delete "${t.template_name}"?`, message: 'Pages made from it stay as they are.', action: 'Delete', danger: true })

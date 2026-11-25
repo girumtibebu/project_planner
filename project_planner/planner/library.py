@@ -33,7 +33,7 @@ def get_library():
 			fields=["key", "label", "field_type", "options", "filled_by"],
 			order_by="idx asc",
 		)
-	templates = frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon", "description", "content"], order_by="creation asc")
+	templates = frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "company", "icon", "description", "content"], order_by="creation asc")
 	for t in templates:
 		t.lines = frappe.get_all(
 			"Planner List Template Line",
@@ -46,6 +46,7 @@ def get_library():
 	return {
 		"page_categories": frappe.get_all("Planner Page Category", fields=["name", "icon", "sort_order", "description"], order_by="sort_order asc, name asc"),
 		"list_types": types,
+		"companies": frappe.get_all("Company", pluck="name", order_by="name asc"),
 		"list_templates": templates,
 		"tags": template_tags(),
 		"page_templates": frappe.get_all(
@@ -145,6 +146,7 @@ def save_list_template(data):
 	else:
 		doc = frappe.get_doc({"doctype": "Planner List Template", "template_name": name, "list_type": d["list_type"]})
 	doc.department = (d.get("department") or "").strip() or None
+	doc.company = (d.get("company") or "").strip() or None
 	doc.icon = (d.get("icon") or "").strip() or None
 	doc.description = (d.get("description") or "").strip() or None
 	doc.content = d.get("content") or None

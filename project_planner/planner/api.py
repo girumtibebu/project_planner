@@ -131,7 +131,7 @@ def get_project(project):
 			order_by="sort_order asc, creation asc",
 		),
 		"parts": parts.enabled_parts(project),
-		"part_options": parts.all_parts(),
+		"part_options": parts.all_parts(parts.project_company(project)),
 		"sidebar": frappe.parse_json(doc.get("ep_sidebar") or "{}") or {},
 		# made in the desk (e.g. from a Sales Order) and never opened in the planner
 		"needs_setup": boards.needs_setup(project),

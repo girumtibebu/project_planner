@@ -144,7 +144,7 @@ const gridOwner = computed(() => ({ name: sheet.value.name, title: sheet.value.t
 async function load() {
   try {
     if (route.params.name) {
-      listTypes.value = (await api.listTemplates()).map((t) => ({ name: t.name }))
+      listTypes.value = (await api.listTemplates(route.params.project)).map((t) => ({ name: t.name }))
       sheet.value = await api.get('Planner Datasheet', route.params.name)
       content.value = sheet.value.content || ''
       if (sheet.value.source === 'Task') {
@@ -154,7 +154,7 @@ async function load() {
       }
     } else {
       sheet.value = null
-      const types = await api.listTemplates()
+      const types = await api.listTemplates(route.params.project)
       listTypes.value = types.map((t) => ({ name: t.name }))
       // every equipment template, across list types, as one picker
       templateCards.value = types.flatMap((t) =>

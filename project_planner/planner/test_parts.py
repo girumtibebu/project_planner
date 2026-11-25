@@ -220,6 +220,13 @@ class TestParts(IntegrationTestCase):
 		item = api.create_item(project, json.dumps({"subject": "Check", "ep_state": "status:Working"}))
 		self.assertEqual(frappe.db.get_value("Task", item["name"], "status"), "Working")
 
+	def test_company_templates_only_for_their_company(self):
+		self.assertTrue(parts.visible(None, "EMC Dev"))  # no company set: every project
+		self.assertTrue(parts.visible("", "EMC Dev"))
+		self.assertTrue(parts.visible("EMC Dev", "EMC Dev"))
+		self.assertFalse(parts.visible("Alter Styling and Decor", "EMC Dev"))
+		self.assertTrue(parts.visible("Alter Styling and Decor", None))  # no project given
+
 	def test_lists_from_templates_and_blank(self):
 		if not frappe.db.exists("Planner List Type", "_Catering"):
 			frappe.get_doc({"doctype": "Planner List Type", "type_name": "_Catering", "icon": "🍽️"}).insert()

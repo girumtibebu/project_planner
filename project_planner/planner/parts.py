@@ -34,16 +34,26 @@ def list_key(template):
 	return f"list:{template}"
 
 
-def list_parts():
+def project_company(project):
+	return frappe.db.get_value("Project", project, "company")
+
+
+def visible(scope, company):
+	"""A template set to one company is offered only to that company's projects. No company given: every template."""
+	return company is None or not scope or scope == company
+
+
+def list_parts(company=None):
 	"""One part per list template, grouped by list type."""
 	return [
 		{"key": list_key(t.name), "label": t.name, "group": t.list_type, "kind": "list", "list_type": t.list_type, "section": t.department, "icon": t.icon, "template": t.name}
-		for t in frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon"], order_by="creation asc")
+		for t in frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon", "company"], order_by="creation asc")
+		if visible(t.company, company)
 	]
 
 
-def all_parts():
-	return [BRIEF, *list_parts(), *VIEWS_AND_DEBRIEF]
+def all_parts(company=None):
+	return [BRIEF, *list_parts(company), *VIEWS_AND_DEBRIEF]
 
 
 def by_key():
@@ -174,10 +184,12 @@ def add_part(project, part):
 
 
 @frappe.whitelist()
-def list_templates():
-	"""What the New list screen offers: per list type, a blank list and the type's templates."""
+def list_templates(project=None):
+	"""What the New list screen offers: per list type, a blank list and the type's templates, for this project's company."""
+	company = project_company(project) if project else None
 	types = frappe.get_all("Planner List Type", fields=["name", "short_name", "icon", "description"], order_by="creation asc")
-	templates = frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon", "description"], order_by="creation asc")
+	templates = frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon", "description", "company"], order_by="creation asc")
+	templates = [x for x in templates if visible(x.company, company)]
 	counts = dict(frappe.db.sql("select parent, count(*) from `tabPlanner List Template Line` group by parent"))
 	for t in types:
 		t.templates = [{**x, "lines": counts.get(x.name, 0)} for x in templates if x.list_type == t.name]
@@ -252,6 +264,8 @@ def add_page_part(project, part):
 
 def new_list(project, template=None, list_type=None, title=None):
 	tpl = frappe.get_doc("Planner List Template", template) if template else None
+	if tpl and tpl.company and project_company(project) != tpl.company:
+		frappe.throw(_("{0} is only for {1} projects.").format(tpl.template_name, tpl.company))
 	list_type = tpl.list_type if tpl else list_type
 	if not list_type or not frappe.db.exists("Planner List Type", list_type):
 		frappe.throw(_("Pick a list template or a list type."))
