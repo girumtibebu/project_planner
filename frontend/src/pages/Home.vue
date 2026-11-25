@@ -154,7 +154,7 @@
             <router-link
               v-for="p in shownProjects"
               :key="p.name"
-              :to="{ name: 'items', params: { project: p.name } }"
+              :to="{ name: 'overview', params: { project: p.name } }"
               class="tile flex flex-col gap-3"
             >
               <div class="flex items-start gap-2">
@@ -330,7 +330,7 @@ watch(search, () => {
 const owners = ownerOptions
 const shownProjects = computed(() => projects.value)
 const projectPageCount = computed(() => Math.max(1, Math.ceil(projectsMeta.value.total / PROJECT_PAGE)))
-const openProject = (p) => router.push({ name: 'items', params: { project: p.name } })
+const openProject = (p) => router.push({ name: 'overview', params: { project: p.name } })
 
 const id = (item) => (home.value.keys[item.project] && item.ep_sequence ? `${home.value.keys[item.project]}-${item.ep_sequence}` : item.name)
 const projectName = (name) => home.value.project_names?.[name] || name

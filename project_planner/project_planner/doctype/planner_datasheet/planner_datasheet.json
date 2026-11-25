@@ -9,6 +9,7 @@
   "icon",
   "project",
   "list_type",
+  "item_company",
   "source",
   "sort_order",
   "description",
@@ -49,6 +50,15 @@
    "label": "List Type",
    "options": "Planner List Type",
    "description": "The columns of its table, such as Tech BOM."
+  },
+  {
+   "fieldname": "item_company",
+   "fieldtype": "Link",
+   "label": "Items From Company",
+   "options": "Company",
+   "read_only": 1,
+   "no_copy": 1,
+   "description": "Set from the template it was made from: its items must be this company's. Blank: any item."
   },
   {
    "fieldname": "source",

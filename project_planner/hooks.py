@@ -7,6 +7,16 @@ app_license = "mit"
 
 required_apps = ["erpnext"]
 
+# The apps page lists it with its logo and title, as the rental app does
+add_to_apps_screen = [
+	{
+		"name": "project_planner",
+		"logo": "/assets/project_planner/images/project-planner.svg",
+		"title": "Project Planner",
+		"route": "/project-planner",
+	}
+]
+
 # Installation / Uninstallation
 after_install = "project_planner.install.after_install"
 after_migrate = "project_planner.install.after_migrate"

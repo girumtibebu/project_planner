@@ -84,7 +84,7 @@ def timeline_lines(doc):
 
 
 def equipment_lines(doc):
-	"""EQUIPMENT DETAILS entries: name, quantity and unit."""
+	"""ITEM DETAILS entries: item, quantity and UOM."""
 	return [
 		f"•  {row.equipment_bundle}: {row.quantity or 0:g}" + (f" {row.uom}" if row.uom else "")
 		for row in doc.get(EQUIP_TABLE) or []

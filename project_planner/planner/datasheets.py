@@ -109,6 +109,7 @@ def datasheet_from_template(project, template, sort_order=0):
 			"title": tpl.template_name,
 			"icon": tpl.icon,
 			"list_type": tpl.list_type,
+			"item_company": tpl.show_for_company,
 			"source": "Own table",
 			"content": tpl.content,
 			"sort_order": cint(sort_order),

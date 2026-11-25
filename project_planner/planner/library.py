@@ -33,7 +33,7 @@ def get_library():
 			fields=["key", "label", "field_type", "options", "filled_by"],
 			order_by="idx asc",
 		)
-	templates = frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "company", "icon", "description", "content"], order_by="creation asc")
+	templates = frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "show_for_company", "icon", "description", "content"], order_by="creation asc")
 	for t in templates:
 		t.lines = frappe.get_all(
 			"Planner List Template Line",
@@ -146,7 +146,7 @@ def save_list_template(data):
 	else:
 		doc = frappe.get_doc({"doctype": "Planner List Template", "template_name": name, "list_type": d["list_type"]})
 	doc.department = (d.get("department") or "").strip() or None
-	doc.company = (d.get("company") or "").strip() or None
+	doc.show_for_company = (d.get("show_for_company") or "").strip() or None
 	doc.icon = (d.get("icon") or "").strip() or None
 	doc.description = (d.get("description") or "").strip() or None
 	doc.content = d.get("content") or None
@@ -165,6 +165,9 @@ def save_list_template(data):
 				"extra": frappe.as_json(line.get("extra") or {}, indent=None),
 			},
 		)
+	for line in doc.lines:
+		if doc.show_for_company and not frappe.db.exists("Item Default", {"parent": line.item, "company": doc.show_for_company}):
+			frappe.throw(_("{0} is not an item of {1}.").format(line.item, doc.show_for_company))
 	doc.save(ignore_permissions=True)
 	return doc.name
 

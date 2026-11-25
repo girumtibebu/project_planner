@@ -103,16 +103,27 @@
             <Avatar :label="userName" :image="userImage" size="sm" />
             <span v-if="!collapsed" class="truncate">{{ userName }}</span>
           </div>
-          <SidebarCollapseToggle />
         </div>
       </Sidebar>
-      <!-- the sidebar's edge: a click on the line collapses or opens it -->
-      <button
-        type="button"
-        class="absolute inset-y-0 -right-1 z-10 w-2 cursor-pointer hover:bg-surface-gray-3"
+      <!-- the sidebar's edge, as ERPNext draws it: the line darkens on hover, with a cursor that points the way
+           the panel will go; a click folds or opens it. The arrow on the edge, beside the user chip, appears
+           while the edge is hovered and turns the way the panel moves. -->
+      <div
+        class="peer group absolute inset-y-0 -right-1 z-10 w-2 cursor-pointer"
+        :style="{ cursor: collapsed ? 'e-resize' : 'w-resize' }"
         :title="collapsed ? 'Open sidebar' : 'Collapse sidebar'"
         @click="collapsed = !collapsed"
-      />
+      >
+        <span class="absolute inset-y-0 left-1/2 w-px -translate-x-1/2 bg-outline-gray-2 group-hover:w-0.5 group-hover:bg-ink-gray-6 group-active:bg-ink-gray-8" />
+      </div>
+      <button
+        type="button"
+        class="absolute -right-3 bottom-[14px] z-20 flex size-6 items-center justify-center rounded-full border border-outline-gray-2 bg-surface-base text-ink-gray-6 shadow-sm"
+        :title="collapsed ? 'Open sidebar' : 'Collapse sidebar'"
+        @click="collapsed = !collapsed"
+      >
+        <span class="lucide-chevron-left size-3.5 transition-transform" :class="collapsed && 'rotate-180'" />
+      </button>
     </aside>
     <div v-if="drawerOpen" class="fixed inset-0 z-40 bg-black/30 md:hidden" @click="drawerOpen = false" />
 
@@ -138,7 +149,6 @@
 
     <SetupDialog v-model="setupOpen" />
     <SaveTemplateDialog v-model="templateOpen" />
-    <NotifyDialog v-model="notifyOpen" />
     <ConfirmDialog />
     <Dialog v-model="editOpen" :options="{ title: 'Rename' }">
       <template #body-content>
@@ -165,9 +175,8 @@ import { useRoute, useRouter } from 'vue-router'
 import ItemIcon from './ItemIcon.vue'
 import { Avatar, useTheme } from 'frappe-ui'
 import { memberIndex, memberName } from '../store'
-import { Button, Dialog, Dropdown, FormControl, LoadingIndicator, Sidebar, SidebarCollapseToggle, SidebarHeader, SidebarLabel } from 'frappe-ui'
+import { Button, Dialog, Dropdown, FormControl, LoadingIndicator, Sidebar, SidebarHeader, SidebarLabel } from 'frappe-ui'
 import ConfirmDialog from './ConfirmDialog.vue'
-import NotifyDialog from './NotifyDialog.vue'
 import SidebarRow from './SidebarRow.vue'
 import { confirmAction } from '../confirm'
 import SaveTemplateDialog from './SaveTemplateDialog.vue'
@@ -225,7 +234,6 @@ const menu = computed(() => [
     ],
   },
   ...(ctx.can.manage ? [{ label: 'Settings', icon: 'lucide-settings', onClick: () => router.push(link('settings')) }] : []),
-  ...(ctx.can.write ? [{ label: 'Notify team', icon: 'lucide-send', onClick: () => (notifyOpen.value = true) }] : []),
   ...(ctx.can.manage ? [{ label: 'Save as template', icon: 'lucide-layout-template', onClick: () => (templateOpen.value = true) }] : []),
   { label: 'All projects', icon: 'lucide-folder-kanban', onClick: () => (window.location.href = '/project-planner') },
   { label: 'Back to desk', icon: 'lucide-arrow-left', onClick: openDesk },
@@ -471,8 +479,8 @@ const datasheetRows = computed(() =>
     parent: '',
     depth: 0,
     label: s.title,
-    icon: s.icon || 'lucide-table-2',
-    emoji: s.icon || '',
+    icon: s.icon?.startsWith('lucide-') ? s.icon : 'lucide-table-2',
+    emoji: '',
     color: 'text-ink-gray-7',
     to: { name: 'datasheets', params: { project: route.params.project, name: s.name } },
     active: route.name === 'datasheets' && route.params.name === s.name,

@@ -92,13 +92,14 @@
           </div>
           <div class="flex flex-col gap-2">
             <div class="text-sm font-medium text-ink-gray-7">Starter lines of "{{ editList.name }}"</div>
+            <datalist id="template-item-options"><option v-for="i in templateItems" :key="i.name" :value="i.name">{{ i.item_name }}</option></datalist>
             <div class="flex flex-wrap gap-2">
               <TextInput v-model="templateDrafts[editList.name].department" size="sm" placeholder="Department" class="w-44" />
-              <Select v-model="templateDrafts[editList.name].company" :options="companyOptions" size="sm" class="w-64" />
+              <Select v-model="templateDrafts[editList.name].show_for_company" :options="companyOptions" size="sm" class="w-64" />
               <TextInput v-model="templateDrafts[editList.name].description" size="sm" placeholder="Description" class="min-w-56 flex-1" />
             </div>
             <div v-for="(line, i) in templateDrafts[editList.name].lines" :key="i" class="flex flex-wrap items-center gap-2">
-              <TextInput v-model="line.item" size="sm" placeholder="Item" class="w-56" />
+              <input v-model="line.item" list="template-item-options" placeholder="Item" class="h-7 w-56 rounded border border-outline-gray-2 bg-surface-white px-2 text-sm" />
               <TextInput v-model="line.note" size="sm" placeholder="Note" class="min-w-40 flex-1" />
               <Select v-model="line.sourcing" :options="SOURCING" size="sm" class="w-28" />
               <template v-for="col in drafts[editList.list_type].columns.filter((c) => c.label)" :key="col.label">
@@ -209,7 +210,7 @@ const listCards = (t) =>
       key: tpl.name,
       title: tpl.name,
       icon: tpl.icon || t.icon || 'lucide-package',
-      description: [tpl.department, tpl.company && `Only ${tpl.company}`, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines'].filter(Boolean).join(' · '),
+      description: [tpl.department, tpl.show_for_company && `Only ${tpl.show_for_company}`, tpl.lines ? `${tpl.lines} starter line${tpl.lines === 1 ? '' : 's'}` : 'No starter lines'].filter(Boolean).join(' · '),
       removable: true,
     }))
 
@@ -228,7 +229,7 @@ function fill(data) {
   for (const t of data.list_types) drafts[t.name] = copy({ ...t, pickable: Boolean(t.pickable) })
   for (const k of Object.keys(templateDrafts)) delete templateDrafts[k]
   for (const t of data.list_templates) {
-    templateDrafts[t.name] = copy({ department: t.department || '', company: t.company || '', description: t.description || '', lines: t.lines.map((l) => ({ ...l, extra: l.extra || {} })) })
+    templateDrafts[t.name] = copy({ department: t.department || '', show_for_company: t.show_for_company || '', description: t.description || '', lines: t.lines.map((l) => ({ ...l, extra: l.extra || {} })) })
   }
 }
 
@@ -273,7 +274,7 @@ async function saveType() {
 async function saveTemplate(templateName) {
   const d = templateDrafts[templateName]
   const type = editList.value.list_type
-  await run(() => api.saveListTemplate({ name: templateName, list_type: type, department: d.department, company: d.company, description: d.description, lines: d.lines }), 'Starter lines saved')
+  await run(() => api.saveListTemplate({ name: templateName, list_type: type, department: d.department, show_for_company: d.show_for_company, description: d.description, lines: d.lines }), 'Starter lines saved')
 }
 function addLine(templateName) {
   templateDrafts[templateName].lines.push({ item: '', note: '', sourcing: 'Internal', extra: {} })
@@ -291,6 +292,16 @@ async function removeProject(key) {
   const ok = await confirmAction({ title: `Delete "${key}"?`, message: 'The projects made from it stay as they are.', action: 'Delete', danger: true })
   if (ok) await run(() => api.deleteProjectTemplate(key), 'Project template deleted')
 }
+
+// starter items come from the template's company, when it is set to one
+const templateItems = ref([])
+watch(
+  () => (editList.value ? templateDrafts[editList.value.name]?.show_for_company : null),
+  async (company) => {
+    templateItems.value = company ? (await api.itemOptions({ company })).items : []
+  },
+  { immediate: true },
+)
 
 watch(editOpen, (open) => {
   if (!open) {

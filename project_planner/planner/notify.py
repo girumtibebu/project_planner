@@ -17,7 +17,7 @@ from frappe.utils import get_datetime, get_url
 from project_planner.planner import schedule
 
 SCHEDULE_HEADLINES = ("New Project Schedule", "Project Schedule Update")
-HEADINGS = ("Project Update Alert!", "EQUIPMENT DETAILS:", "PROJECT TIMELINE:", *SCHEDULE_HEADLINES)
+HEADINGS = ("Project Update Alert!", "ITEM DETAILS:", "PROJECT TIMELINE:", *SCHEDULE_HEADLINES)
 
 
 def build_text(project, note=None, headline=None):
@@ -25,9 +25,11 @@ def build_text(project, note=None, headline=None):
 	# a schedule message has one title: its headline. A status change keeps the alert title above its status line.
 	title = [headline] if headline else ["Project Update Alert!", f"Status changed to: {doc.status}"]
 	out = [*title, "", f"Project: {doc.project_name}"]
+	if doc.get("ep_location"):
+		out.append(f"Location: {doc.ep_location}")
 	equipment = schedule.equipment_lines(doc)
 	if equipment:
-		out += ["", "EQUIPMENT DETAILS:", *equipment]
+		out += ["", "ITEM DETAILS:", *equipment]
 	timeline = schedule.timeline_lines(doc)
 	if timeline:
 		out += ["", "PROJECT TIMELINE:", *timeline]

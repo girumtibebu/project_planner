@@ -32,7 +32,6 @@
         <div ref="scrollEl" class="relative min-h-0 min-w-0 flex-1 overflow-y-auto">
           <div class="mx-auto max-w-6xl px-6">
             <article class="wiki mx-auto min-w-0 py-12">
-              <ItemIcon :icon="sheet.icon || 'lucide-table-2'" class="mb-3 size-10" />
               <h2 class="mt-3 text-4xl font-bold leading-tight tracking-tight text-ink-gray-9">{{ sheet.title }}</h2>
               <div class="mb-8 mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-gray-5">
                 <span v-if="sheet.list_type" class="inline-flex items-center gap-1 rounded-full border border-outline-gray-2 px-2.5 py-0.5 text-xs">

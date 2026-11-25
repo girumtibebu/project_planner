@@ -11,7 +11,7 @@ A new project is created from a Planner Template or blank, with the parts ticked
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import cint, flt
 
 BRIEF_TEMPLATE = "Events tech brief"
 
@@ -43,12 +43,42 @@ def visible(scope, company):
 	return company is None or not scope or scope == company
 
 
+def list_company(page=None, datasheet=None):
+	"""The company a list's items must come from: a page's template company, or a datasheet's item company."""
+	if datasheet:
+		return frappe.db.get_value("Planner Datasheet", datasheet, "item_company")
+	if not page:
+		return None
+	template = frappe.db.get_value("Planner Page", page, "list_template")
+	return frappe.db.get_value("Planner List Template", template, "show_for_company") if template else None
+
+
+def suggest_company(page=None, datasheet=None):
+	"""The company whose items the item cell suggests: the list's own company, else its project's."""
+	if datasheet:
+		project = frappe.db.get_value("Planner Datasheet", datasheet, "project")
+	else:
+		project = frappe.db.get_value("Planner Page", page, "project") if page else None
+	return list_company(page, datasheet) or (frappe.db.get_value("Project", project, "company") if project else None)
+
+
+@frappe.whitelist()
+def item_options(page=None, datasheet=None, company=None):
+	"""Items for the item cell (the suggested company's), and the company the list must use (blank: any item)."""
+	suggested = company or suggest_company(page, datasheet)
+	items = []
+	if suggested:
+		codes = frappe.get_all("Item Default", filters={"company": suggested}, pluck="parent")
+		items = frappe.get_all("Item", filters={"name": ["in", codes], "disabled": 0}, fields=["name", "item_name"], order_by="name asc", limit=2000) if codes else []
+	return {"company": company or list_company(page, datasheet), "items": items}
+
+
 def list_parts(company=None):
 	"""One part per list template, grouped by list type."""
 	return [
 		{"key": list_key(t.name), "label": t.name, "group": t.list_type, "kind": "list", "list_type": t.list_type, "section": t.department, "icon": t.icon, "template": t.name}
-		for t in frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon", "company"], order_by="creation asc")
-		if visible(t.company, company)
+		for t in frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon", "show_for_company"], order_by="creation asc")
+		if visible(t.show_for_company, company)
 	]
 
 
@@ -135,6 +165,64 @@ def listed(doctype, **kwargs):
 		return []
 
 
+LINE_UNITS = ("pcs", "sqm", "m", "pair", "set", "kit", "lot")
+
+
+def owner_project(page=None, datasheet=None, ptype="read"):
+	"""The project a list page or a datasheet belongs to; the caller must have the permission on it."""
+	from project_planner.planner.api import check_project
+
+	if datasheet:
+		project = frappe.db.get_value("Planner Datasheet", datasheet, "project")
+	else:
+		project = frappe.db.get_value("Planner Page", page, "project")
+	check_project(project, ptype)
+	return project
+
+
+@frappe.whitelist()
+def sales_order_items(page=None, datasheet=None):
+	"""The items of the project's sales order, summed per item, to load into an item list."""
+	so = frappe.db.get_value("Project", owner_project(page, datasheet), "sales_order")
+	if not so:
+		return {"sales_order": None, "items": []}
+	totals = {}
+	rows = frappe.get_all("Sales Order Item", filters={"parent": so, "parenttype": "Sales Order"}, fields=["item_code", "item_name", "qty", "uom"], order_by="idx asc")
+	for row in rows:
+		if not row.item_code:
+			continue
+		total = totals.setdefault(row.item_code, {"item_code": row.item_code, "item_name": row.item_name, "qty": 0, "uom": row.uom})
+		total["qty"] += flt(row.qty)
+	return {"sales_order": so, "items": list(totals.values())}
+
+
+@frappe.whitelist(methods=["POST"])
+def load_sales_order_items(page=None, datasheet=None, items=None):
+	"""Add the picked sales order items as lines. Items the list already has are skipped."""
+	owner_project(page, datasheet, "write")
+	owner = {"datasheet": datasheet} if datasheet else {"page": page}
+	have = set(frappe.get_all("Planner List Line", filters=owner, pluck="item"))
+	added = 0
+	for row in frappe.parse_json(items) or []:
+		code = (row.get("item") or "").strip()
+		if not code or code in have:
+			continue
+		frappe.get_doc(
+			{
+				**owner,
+				"doctype": "Planner List Line",
+				"item": code,
+				"qty": flt(row.get("qty")) or 1,
+				"unit": row.get("uom") if row.get("uom") in LINE_UNITS else "pcs",
+				"sourcing": "Internal",
+				"sort_order": frappe.db.count("Planner List Line", owner),
+			}
+		).insert()
+		have.add(code)
+		added += 1
+	return {"added": added}
+
+
 @frappe.whitelist(methods=["POST"])
 def create_project(data, template=None, parts=None):
 	"""Create a project from a saved board (template), from a list of parts, or blank."""
@@ -159,6 +247,7 @@ def create_project(data, template=None, parts=None):
 			"expected_end_date": data.get("expected_end_date") or None,
 			"customer": data.get("customer") or (frappe.db.get_value("Sales Order", sales_order, "customer") if sales_order else None),
 			"sales_order": sales_order,
+			"company": frappe.db.get_value("Sales Order", sales_order, "company") if sales_order else (frappe.db.get_value("Planner Template", template, "project_company") if template else None),
 			"ep_location": (data.get("location") or "").strip() or None,
 		}
 	).insert()
@@ -188,8 +277,8 @@ def list_templates(project=None):
 	"""What the New list screen offers: per list type, a blank list and the type's templates, for this project's company."""
 	company = project_company(project) if project else None
 	types = frappe.get_all("Planner List Type", fields=["name", "short_name", "icon", "description"], order_by="creation asc")
-	templates = frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon", "description", "company"], order_by="creation asc")
-	templates = [x for x in templates if visible(x.company, company)]
+	templates = frappe.get_all("Planner List Template", fields=["name", "list_type", "department", "icon", "description", "show_for_company"], order_by="creation asc")
+	templates = [x for x in templates if visible(x.show_for_company, company)]
 	counts = dict(frappe.db.sql("select parent, count(*) from `tabPlanner List Template Line` group by parent"))
 	for t in types:
 		t.templates = [{**x, "lines": counts.get(x.name, 0)} for x in templates if x.list_type == t.name]
@@ -264,8 +353,8 @@ def add_page_part(project, part):
 
 def new_list(project, template=None, list_type=None, title=None):
 	tpl = frappe.get_doc("Planner List Template", template) if template else None
-	if tpl and tpl.company and project_company(project) != tpl.company:
-		frappe.throw(_("{0} is only for {1} projects.").format(tpl.template_name, tpl.company))
+	if tpl and tpl.show_for_company and project_company(project) != tpl.show_for_company:
+		frappe.throw(_("{0} is only for {1} projects.").format(tpl.template_name, tpl.show_for_company))
 	list_type = tpl.list_type if tpl else list_type
 	if not list_type or not frappe.db.exists("Planner List Type", list_type):
 		frappe.throw(_("Pick a list template or a list type."))

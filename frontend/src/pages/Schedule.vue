@@ -38,8 +38,8 @@
         <!-- Time schedule -->
         <section class="flex flex-col gap-2">
           <h2 class="text-sm font-semibold text-ink-gray-8">Time schedule</h2>
-          <div class="overflow-x-auto rounded-md">
-            <table class="border-separate border-spacing-0 text-base" :style="tableStyle(timeWidth)">
+          <div class="overflow-x-auto rounded-lg border border-outline-gray-2">
+            <table class="border-separate border-spacing-0 text-sm" :style="tableStyle(timeWidth)">
               <colgroup>
                 <col style="width: 40px" />
                 <col v-for="c in TIME_COLS" :key="c.key" :style="{ width: `${width(timeWidths, c)}px` }" />
@@ -47,17 +47,17 @@
               </colgroup>
               <thead>
                 <tr class="text-left text-sm text-ink-gray-5">
-                  <th class="head rounded-l-md pl-3">#</th>
+                  <th class="head px-0 text-center">#</th>
                   <th v-for="c in TIME_COLS" :key="c.key" class="head group/th relative">
                     <span class="block truncate">{{ c.label }}</span>
                     <span class="resize" title="Drag to resize" @mousedown.prevent="startResize($event, 'time', c)" @dblclick="resetWidth('time', c)" />
                   </th>
-                  <th class="head rounded-r-md" />
+                  <th class="head" />
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(row, r) in s.time" :key="row._key" class="group">
-                  <td class="row pl-3 text-sm text-ink-gray-4">{{ r + 1 }}</td>
+                  <td class="row px-0 text-center text-sm text-ink-gray-4">{{ r + 1 }}</td>
                   <td class="row"><TextInput v-model="row.event_activity" placeholder="Setup day, dry run…" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row"><DateTimePicker v-model="row.from_datetime" format="DD MMM YYYY, HH:mm" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row"><DateTimePicker v-model="row.to_datetime" format="DD MMM YYYY, HH:mm" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
@@ -67,7 +67,7 @@
                   </td>
                 </tr>
                 <tr class="group cursor-pointer" @click="addTime">
-                  <td class="row pl-3 text-sm text-ink-gray-4">+</td>
+                  <td class="row px-0 text-center text-sm text-ink-gray-4">+</td>
                   <td class="row px-2 text-ink-gray-4" :colspan="TIME_COLS.length + 1">Add row</td>
                 </tr>
               </tbody>
@@ -77,9 +77,9 @@
 
         <!-- Equipment schedule -->
         <section class="flex flex-col gap-2">
-          <h2 class="text-sm font-semibold text-ink-gray-8">Equipment schedule</h2>
-          <div class="overflow-x-auto rounded-md">
-            <table class="border-separate border-spacing-0 text-base" :style="tableStyle(equipWidth)">
+          <h2 class="text-sm font-semibold text-ink-gray-8">Item schedule</h2>
+          <div class="overflow-x-auto rounded-lg border border-outline-gray-2">
+            <table class="border-separate border-spacing-0 text-sm" :style="tableStyle(equipWidth)">
               <colgroup>
                 <col style="width: 40px" />
                 <col v-for="c in EQUIP_COLS" :key="c.key" :style="{ width: `${width(equipWidths, c)}px` }" />
@@ -87,26 +87,27 @@
               </colgroup>
               <thead>
                 <tr class="text-left text-sm text-ink-gray-5">
-                  <th class="head rounded-l-md pl-3">#</th>
-                  <th v-for="c in EQUIP_COLS" :key="c.key" class="head group/th relative" :class="c.align === 'right' && 'text-right'">
+                  <th class="head px-0 text-center">#</th>
+                  <th v-for="c in EQUIP_COLS" :key="c.key" class="head group/th relative" :class="c.align === 'center' && 'text-center'">
                     <span class="block truncate">{{ c.label }}</span>
                     <span class="resize" title="Drag to resize" @mousedown.prevent="startResize($event, 'equipment', c)" @dblclick="resetWidth('equipment', c)" />
                   </th>
-                  <th class="head rounded-r-md" />
+                  <th class="head" />
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(row, r) in s.equipment" :key="row._key" class="group">
-                  <td class="row pl-3 text-sm text-ink-gray-4">{{ r + 1 }}</td>
+                  <td class="row px-0 text-center text-sm text-ink-gray-4">{{ r + 1 }}</td>
                   <td class="row"><TextInput v-model="row.equipment_bundle" placeholder="LED screen, podium…" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
-                  <td class="row"><TextInput v-model="row.quantity" type="number" variant="ghost" class="cell-field text-right" @update:modelValue="changed" /></td>
+                  <td class="row"><TextInput v-model="row.quantity" type="number" variant="ghost" class="cell-field qty-cell" @update:modelValue="changed" /></td>
+                  <td class="row"><TextInput v-model="row.uom" placeholder="Nos" variant="ghost" class="cell-field uom-cell" @update:modelValue="changed" /></td>
                   <td class="row"><TextInput v-model="row.remark" variant="ghost" class="cell-field" @update:modelValue="changed" /></td>
                   <td class="row text-center">
                     <button class="lucide-x size-4 text-ink-gray-4 hover:text-ink-red-3" aria-label="Remove row" @click="removeRow(s.equipment, row)" />
                   </td>
                 </tr>
                 <tr class="group cursor-pointer" @click="addEquipment">
-                  <td class="row pl-3 text-sm text-ink-gray-4">+</td>
+                  <td class="row px-0 text-center text-sm text-ink-gray-4">+</td>
                   <td class="row px-2 text-ink-gray-4" :colspan="EQUIP_COLS.length + 1">Add row</td>
                 </tr>
               </tbody>
@@ -144,8 +145,9 @@ const TIME_COLS = [
   { key: 'remark', label: 'Remark', w: 240 },
 ]
 const EQUIP_COLS = [
-  { key: 'equipment_bundle', label: 'Equipment', w: 240 },
-  { key: 'quantity', label: 'Quantity', w: 120, align: 'right' },
+  { key: 'equipment_bundle', label: 'Item', w: 240 },
+  { key: 'quantity', label: 'Quantity', w: 80, align: 'center' },
+  { key: 'uom', label: 'UOM', w: 72, align: 'center' },
   { key: 'remark', label: 'Remark', w: 260 },
 ]
 
@@ -259,7 +261,7 @@ function addTime() {
 }
 
 function addEquipment() {
-  s.equipment.push(toEquipment({ equipment_bundle: '', quantity: 1, remark: '' }))
+  s.equipment.push(toEquipment({ equipment_bundle: '', quantity: 1, uom: '', remark: '' }))
   changed()
 }
 
@@ -355,14 +357,19 @@ watch(project, load)
 <style scoped>
 /* the datasheet grid look (ListGrid.vue): soft header, quiet rows, fields that show only on hover or focus */
 .head {
-  @apply sticky top-0 h-8 border-b border-r border-outline-gray-1 bg-surface-gray-2 px-2.5 font-normal;
+  @apply sticky top-0 h-8 border-b border-r border-outline-gray-2 bg-surface-gray-1 px-3 text-[13px] font-normal text-ink-gray-6;
 }
 .row {
-  @apply h-10 border-b border-r border-outline-gray-1 bg-surface-base px-1 align-middle group-hover:bg-surface-gray-1;
+  @apply h-8 border-b border-r border-outline-gray-2 bg-surface-base align-middle group-hover:bg-surface-gray-1;
 }
 /* a fixed height keeps every row the same size while typing and after adding one */
 .cell-field {
   @apply h-8 w-full min-w-0;
+}
+/* the quantity is centred, its number inside the field too */
+.qty-cell :deep(input),
+.uom-cell :deep(input) {
+  text-align: center;
 }
 .resize {
   @apply absolute inset-y-0 -right-1 z-10 w-2 cursor-col-resize hover:bg-surface-gray-3 active:bg-surface-gray-4;

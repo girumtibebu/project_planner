@@ -8,7 +8,7 @@
   "template_name",
   "list_type",
   "department",
-  "company",
+  "show_for_company",
   "column_break_1",
   "icon",
   "page_category",
@@ -45,7 +45,7 @@
    "description": "Who fills the list in, e.g. Audio."
   },
   {
-   "fieldname": "company",
+   "fieldname": "show_for_company",
    "fieldtype": "Link",
    "label": "Show Only For Company",
    "options": "Company",

@@ -227,6 +227,20 @@ class TestParts(IntegrationTestCase):
 		self.assertFalse(parts.visible("Alter Styling and Decor", "EMC Dev"))
 		self.assertTrue(parts.visible("Alter Styling and Decor", None))  # no project given
 
+	def test_company_list_takes_only_its_companys_items(self):
+		if not frappe.db.exists("Planner List Type", "_Catering"):
+			frappe.get_doc({"doctype": "Planner List Type", "type_name": "_Catering", "icon": "🍽️"}).insert()
+		frappe.get_doc({"doctype": "Planner List Template", "template_name": "_Company BOM", "list_type": "_Catering", "show_for_company": "EMC Dev"}).insert()
+		self.addCleanup(frappe.delete_doc, "Planner List Template", "_Company BOM", force=True)
+		frappe.get_doc({"doctype": "Item", "item_code": "_Company Item", "item_name": "_Company Item", "item_group": "All Item Groups", "stock_uom": "Nos", "item_defaults": [{"company": "EMC Dev"}]}).insert()
+		self.addCleanup(frappe.delete_doc, "Item", "_Company Item", force=True)
+		project = self.create(["brief"])
+		page = parts.create_list(project, template="_Company BOM")["page"]
+		self.assertIn("_Company Item", [i["name"] for i in parts.item_options(page)["items"]])
+		frappe.get_doc({"doctype": "Planner List Line", "page": page, "item": "_Company Item", "qty": 1}).insert()
+		with self.assertRaises(frappe.ValidationError):
+			frappe.get_doc({"doctype": "Planner List Line", "page": page, "item": "Free text"}).insert()
+
 	def test_lists_from_templates_and_blank(self):
 		if not frappe.db.exists("Planner List Type", "_Catering"):
 			frappe.get_doc({"doctype": "Planner List Type", "type_name": "_Catering", "icon": "🍽️"}).insert()

@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
+from project_planner.planner.parts import list_company
 from project_planner.project_planner.doctype.planner_list_type.planner_list_type import clean_values, columns
 
 TECH_FIELDS = ("item", "qty", "unit", "sourcing", "note")
@@ -20,6 +21,10 @@ class PlannerListLine(Document):
 			if kind != "List":
 				frappe.throw(_("List lines belong on a list page or a datasheet."))
 		self.project = project
+		company = list_company(page=self.page, datasheet=self.datasheet)
+		if company and self.item and (self.is_new() or self.has_value_changed("item")):
+			if not frappe.db.exists("Item Default", {"parent": self.item, "company": company}):
+				frappe.throw(_("{0} is not an item of {1}. Pick it from the list.").format(self.item, company))
 		cols = columns(list_type)
 		values = clean_values(cols, self.extra)
 		self.extra = frappe.as_json(values, indent=None) if values else None

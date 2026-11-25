@@ -7,6 +7,7 @@
  "field_order": [
   "template_name",
   "project_type",
+  "project_company",
   "description",
   "parts",
   "snapshot"
@@ -27,6 +28,13 @@
    "label": "Project Type",
    "options": "Project Type",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "project_company",
+   "fieldtype": "Link",
+   "label": "Project Company",
+   "options": "Company",
+   "description": "The projects made from this template belong to this company, e.g. Decor projects of Alter Styling and Decor."
   },
   {
    "fieldname": "description",
